@@ -285,6 +285,10 @@ el programa.
   (corcheas). Grillas de tresillo en 4/4 (12 pasos) no se aceptan: pasalas como 12/8.
   Ejemplo 6/8: `{ "compas": "6/8", "pasos": 12, "cuerdas": [{ "instrumento": "surdo_grave",
   "compases": ["x.....x.x..."] }] }`. Desde la web, "Nueva muestra" deja elegir el compás.
+- **Desde el cuadernillo:** en vez de `cuerdas`, `"partitura": "23-malamakua"` arma la muestra
+  con la transcripción de `database/data/partituras-v4/` (misma notación y partes) y suma en
+  silencio las cuerdas que el toque no usa. `nombre`, `genero`, `fuente`, `descripcion` y
+  `tempo` (opcional) se toman del archivo de la muestra.
 - **Equivalencias usadas para batería:** kick → surdo grave, snare → redoblante,
   rim → repique en chapa, shakers → palmas, percs → timbal (agogó y surdos medio/agudo
   quedan libres para sumar).

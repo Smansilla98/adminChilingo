@@ -38,6 +38,9 @@ final class MuestraGrilla
      */
     public static function aScore(array $def): array
     {
+        if (isset($def['partitura'])) {
+            return self::desdePartitura($def);
+        }
         $ts = self::compas((string) ($def['compas'] ?? '4/4'));
         $capacidad = PartituraScore::ticksDeCompas($ts);
         $ticksTiempo = self::ticksTiempo($ts);
@@ -110,6 +113,46 @@ final class MuestraGrilla
                 'measures' => $measures,
             ]],
         ];
+    }
+
+    /**
+     * Muestra armada desde una partitura del cuadernillo ya transcripta
+     * (database/data/partituras-v4/{partitura}.json): misma notación, con todas las
+     * cuerdas disponibles (las que el toque no usa quedan en silencio).
+     *
+     * @param  array<string, mixed>  $def
+     * @return array<string, mixed>
+     */
+    public static function desdePartitura(array $def): array
+    {
+        $archivo = database_path('data/partituras-v4/'.basename((string) $def['partitura'], '.json').'.json');
+        $raw = is_file($archivo) ? json_decode((string) file_get_contents($archivo), true) : null;
+        if (! is_array($raw)) {
+            throw new InvalidArgumentException("No existe la partitura {$def['partitura']}.");
+        }
+
+        $previos = [];
+        foreach ((array) ($raw['instruments'] ?? []) as $cfg) {
+            $id = is_array($cfg) ? (string) ($cfg['id'] ?? '') : (string) $cfg;
+            $previos[$id] = is_array($cfg) ? $cfg : ['id' => $id];
+        }
+        $ids = array_merge(self::CUERDAS, isset($previos['todos']) ? ['todos'] : []);
+        $raw['instruments'] = array_map(
+            fn (string $id) => $previos[$id] ?? ['id' => $id, 'volume' => 0.9, 'mute' => false, 'solo' => false, 'visible' => true, 'pan' => 0, 'pitch' => 0],
+            $ids
+        );
+        $raw['title'] = (string) ($def['nombre'] ?? $raw['title'] ?? '');
+        if (isset($def['tempo'])) {
+            $raw['tempo'] = (int) $def['tempo'];
+        }
+        unset($raw['source']);
+
+        $score = PartituraScore::normalizar($raw);
+        if ($score === null || ! PartituraScore::tieneGolpes($score)) {
+            throw new InvalidArgumentException("La partitura {$def['partitura']} no tiene golpes.");
+        }
+
+        return $score;
     }
 
     /**

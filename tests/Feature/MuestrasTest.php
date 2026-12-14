@@ -94,6 +94,28 @@ class MuestrasTest extends TestCase
         $this->assertSame([['q', 1], ['q', 0], ['8', 0]], $palmas);
     }
 
+    public function test_muestra_desde_partitura_del_cuadernillo_suma_las_cuerdas_que_faltan(): void
+    {
+        $this->artisan('muestras:cargar')->assertSuccessful();
+        $m = Muestra::query()->where('slug', 'malamakua')->firstOrFail();
+
+        $this->assertSame('6/8', $m->compas());
+        $this->assertSame(88, $m->tempo);
+        $score = $m->scoreNormalizado();
+        $this->assertSame([...MuestraGrilla::CUERDAS, 'todos'], array_column($score['instruments'], 'id'));
+        $this->assertSame(['INTRODUCCIÓN', 'TOQUE', 'VARIACIÓN', 'LLAMADA FINAL'], array_column($score['sections'], 'name'));
+        $this->assertNotContains('palmas', $m->cuerdasQueSuenan());
+
+        $this->get(route('muestras.show', $m))->assertOk()->assertSee('6/8 · 88 BPM');
+        $this->assertStringStartsWith('MThd', $this->get(route('muestras.exportar', [$m, 'midi']))->getContent());
+    }
+
+    public function test_partitura_inexistente_falla(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        MuestraGrilla::aScore(['nombre' => 'X', 'partitura' => '../../.env']);
+    }
+
     public function test_pasos_que_no_entran_en_el_compas_fallan(): void
     {
         $this->expectException(InvalidArgumentException::class);
