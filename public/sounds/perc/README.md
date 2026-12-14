@@ -20,9 +20,24 @@ Cada hit se afinó, filtró y recortó al vocabulario de la escuela: surdo grave
 (~0,20 s, no boom de batucada), caixa nítida, repique más agudo, golpe agudo = ping de
 triángulo muted (el glifo del cuadernillo), agogó real, palmas.
 
-**No es la batería grabada de La Chilinga.** Para grabarla y reemplazar estos
-archivos sin que el servidor los pise, seguí `COMO-GRABAR.md` (archivo `PROPIO`
-en esta carpeta y `PERC_KIT_REBUILD=0`).
+**Kit mixto (diciembre 2026), con `PROPIO` activo.** Cinco archivos ya son sonido de
+La Chilinga, cortados de la grabación de *Malamakuá* (La Chilinga, YouTube `HjuHucc7Ltc`):
+
+| Archivo | De dónde sale |
+|---|---|
+| `repique_normal` | Golpe del repique solo de la introducción (≈2,09 s), highpass 150 Hz, 0,22 s |
+| `repique_acentuado` | Golpe fuerte del mismo pasaje (≈4,62 s), highpass 150 Hz, 0,22 s |
+| `surdo_grave_normal` | Golpe de los tres surdos juntos (≈17,17 s), lowpass 500 Hz, 0,30 s |
+| `surdo_medio_normal` | El mismo golpe, +2 semitonos, 0,26 s |
+| `surdo_agudo_normal` | El mismo golpe, +4 semitonos, 0,22 s |
+
+En la grabación los tres surdos tocan juntos (se oye un flam corto entre ellos) y no se
+pueden separar: medio y agudo son el golpe del bloque afinado más arriba. El resto del
+kit sigue siendo el de librerías CC0 de abajo. Cuando haya tomas sueltas de la escuela,
+seguí `COMO-GRABAR.md`.
+
+Como existe `PROPIO`, `start.sh` **no** regenera el kit: si se toca una fuente CC0,
+regenerá a mano y volvé a copiar estos cinco archivos encima.
 
 Regenerar (lo hace `start.sh` al arrancar si hay `ffmpeg`; las fuentes van en el repo):
 
