@@ -83,6 +83,7 @@ class Navegacion
             $mod('profesor.mis_eventos') ? self::link('profesor.eventos', 'Mis eventos', 'bi-calendar-event', 'profesor.eventos*') : null,
             $mod('programa') ? self::link('programa.index', 'Programa', 'bi-journal-text', 'programa.index') : null,
             $mod('programa') ? self::link('programa.partituras.index', 'Partituras', 'bi-file-earmark-music', 'programa.partituras.*') : null,
+            self::link('muestras.index', 'Muestras', 'bi-soundwave', 'muestras.*'),
             $mod('calendario') ? self::link('calendario.index', 'Calendario', 'bi-calendar3', 'calendario.*') : null,
         ];
 
@@ -90,6 +91,7 @@ class Navegacion
             self::link('dashboard', 'Portal familia', 'bi-house', 'dashboard'),
             $mod('programa') ? self::link('programa.index', 'Programa', 'bi-journal-text', 'programa.index') : null,
             $mod('programa') ? self::link('programa.partituras.index', 'Partituras', 'bi-file-earmark-music', 'programa.partituras.*') : null,
+            self::link('muestras.index', 'Muestras', 'bi-soundwave', 'muestras.*'),
             self::link('biblioteca.index', 'Biblioteca', 'bi-images', 'biblioteca.*'),
             self::link('archivo.index', 'Archivo histórico', 'bi-camera', 'archivo.*'),
             self::link('alumno.cuota', 'Pagar mi cuota', 'bi-credit-card', 'alumno.cuota*'),
@@ -171,6 +173,7 @@ class Navegacion
             $grupos[] = self::grupo('contenido', 'Contenido', [
                 $mod('programa') ? self::link('programa.index', 'Programa', 'bi-journal-text', 'programa.index') : null,
                 $mod('programa') ? self::link('programa.partituras.index', 'Partituras', 'bi-file-earmark-music', 'programa.partituras.*') : null,
+                self::link('muestras.index', 'Muestras', 'bi-soundwave', 'muestras.*'),
                 $mod('admin.disenos') ? self::link('disenos.index', 'Diseño', 'bi-palette', 'disenos.*') : null,
                 $u->can('biblioteca.admin') ? self::link('biblioteca.admin.index', 'Biblioteca', 'bi-images', 'biblioteca.admin.*') : null,
                 $u->acceso()->puedeAlguno(['archivo.view', 'archivo.manage', 'archivo.moderate'])
@@ -194,7 +197,7 @@ class Navegacion
                 $top[] = self::link('dashboard', 'Hoy en clase', 'bi-house', 'dashboard');
                 $top[] = self::link('operativo.pendientes', 'Pendientes', 'bi-lightning-charge', 'operativo.pendientes');
                 $grupos[] = self::grupo('docente', 'Docente', array_filter($profesorLinks, fn ($l) => $l && $l['route'] !== 'dashboard'));
-                $grupos[] = self::grupo('familia', 'Mi espacio (alumno)', array_filter($alumnoLinks, fn ($l) => $l && ! in_array($l['route'], ['dashboard', 'calendario.index', 'programa.index', 'programa.partituras.index'], true)), ['alumno.cuota*']);
+                $grupos[] = self::grupo('familia', 'Mi espacio (alumno)', array_filter($alumnoLinks, fn ($l) => $l && ! in_array($l['route'], ['dashboard', 'calendario.index', 'programa.index', 'programa.partituras.index', 'muestras.index'], true)), ['alumno.cuota*']);
             } else {
                 $links = array_values(array_filter($esAlumno ? $alumnoLinks : $profesorLinks));
                 $top[] = array_shift($links);

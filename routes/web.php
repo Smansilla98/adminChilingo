@@ -182,6 +182,20 @@ Route::prefix('programa')->middleware('throttle:60,1')->group(function () {
     });
 });
 
+// Muestras: ritmos de referencia pasados a las cuerdas. Ver, escuchar y bajar el MIDI es
+// abierto; crear y editar usa el permiso de edición del programa.
+Route::prefix('muestras')->name('muestras.')->middleware('throttle:60,1')->group(function () {
+    Route::get('/', [\App\Http\Controllers\MuestraController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\MuestraController::class, 'store'])->middleware(['throttle:20,1', 'edicion.programa'])->name('store');
+    Route::get('/{muestra:slug}', [\App\Http\Controllers\MuestraController::class, 'show'])->name('show');
+    Route::get('/{muestra:slug}/exportar/{formato}', [\App\Http\Controllers\MuestraController::class, 'exportar'])
+        ->whereIn('formato', ['midi', 'musicxml'])
+        ->name('exportar');
+    Route::get('/{muestra:slug}/editor', [\App\Http\Controllers\MuestraController::class, 'editor'])->middleware('edicion.programa')->name('editor');
+    Route::post('/{muestra:slug}/editor', [\App\Http\Controllers\MuestraController::class, 'guardar'])->middleware(['throttle:20,1', 'edicion.programa'])->name('guardar');
+    Route::delete('/{muestra:slug}', [\App\Http\Controllers\MuestraController::class, 'destroy'])->middleware('auth')->name('destroy');
+});
+
 // Rutas públicas
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');

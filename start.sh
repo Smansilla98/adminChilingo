@@ -111,6 +111,9 @@ fi
 echo "=== Permisos y roles ==="
 php artisan chilinga:permisos:sync --no-interaction || echo "⚠️  No se pudo sincronizar permisos."
 
+# Muestras (database/data/muestras/*.json): crea las que falten. Idempotente.
+php artisan muestras:cargar --no-interaction || echo "⚠️  No se pudieron cargar las muestras."
+
 # Diagnóstico de datos (solo lectura): queda en los logs del deploy; nunca frena el arranque.
 if [ "${CHILINGA_DIAGNOSE:-1}" != "0" ]; then
     echo "=== Diagnóstico de datos ==="

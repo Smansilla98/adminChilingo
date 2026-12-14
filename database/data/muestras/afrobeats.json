@@ -1,0 +1,16 @@
+{
+  "nombre": "Afrobeats",
+  "genero": "Afrobeats",
+  "fuente": "Grilla de PausePlayRepeat.com (112 BPM, Quasar Kit), pasada a las cuerdas",
+  "descripcion": "Groove de afrobeats en un compás que se repite. Bombo → surdo grave, caja → redoblante, aro (rim) → repique en chapa, shakers → palmas y percusión → timbal. Los golpes suaves y fuertes respetan la grilla original.",
+  "tempo": 112,
+  "compas": "4/4",
+  "pasos": 16,
+  "cuerdas": [
+    { "instrumento": "surdo_grave", "origen": "Kick",    "compases": ["x..X......X....."] },
+    { "instrumento": "redoblante",  "origen": "Snare",   "compases": ["x..x..x...x.x..."] },
+    { "instrumento": "repique",     "origen": "Rim",     "golpe": "chapa", "compases": ["X.pxX.....pxX.px"] },
+    { "instrumento": "palmas",      "origen": "Shakers", "compases": ["..xX..xX..xX..xX"] },
+    { "instrumento": "timbal",      "origen": "Percs",   "compases": ["...xX.X........."] }
+  ]
+}

@@ -252,3 +252,33 @@ tiempo real, comparación automática en el modo aprendizaje.
 - Audio: eventos por BPM (timing), loop, mute/solo excluye eventos, cuenta previa.
 - Persistencia: autoguardado con debounce (una sola petición), versión al publicar, restaurar.
 - Se corren con `npm run test:partitura` y `composer test`.
+
+## 10. Muestras (`/muestras`)
+
+Ritmos de referencia de otros géneros (afrobeats, funk, cumbia…) pasados a las cuerdas de
+La Chilinga. Usan el mismo modelo v5 y el mismo editor; viven en la tabla `muestras`, no en
+el programa.
+
+- **Acceso:** ver, escuchar y bajar MIDI o MusicXML es público. Crear y editar pide el
+  permiso de edición del programa (`partituras.edit` / `partituras.admin`); borrar, administración.
+- **Todas las cuerdas:** cada muestra lleva los 3 surdos, redoblante, repique, timbal, agogó y
+  palmas; las que no tocan quedan en silencio, listas para escribir en la grilla.
+- **Cargar una muestra desde una grilla:** un archivo `database/data/muestras/{slug}.json`:
+
+```json
+{
+  "nombre": "Afrobeats", "genero": "Afrobeats", "tempo": 112, "compas": "4/4", "pasos": 16,
+  "fuente": "De dónde sale la grilla", "descripcion": "Qué cuerda reemplaza a qué",
+  "cuerdas": [
+    { "instrumento": "surdo_grave", "compases": ["x..X......X....."] },
+    { "instrumento": "repique", "golpe": "chapa", "compases": ["X.pxX.....pxX.px"] }
+  ]
+}
+```
+
+  `.` silencio · `x` golpe · `X` fuerte (f) · `p` suave (p). Un texto por compás; si una
+  cuerda trae menos compases, repite el último. `php artisan muestras:cargar` crea las que
+  faltan (corre solo en cada deploy); `--actualizar` rehace las que nadie editó desde la web.
+- **Equivalencias usadas para batería:** kick → surdo grave, snare → redoblante,
+  rim → repique en chapa, shakers → palmas, percs → timbal (agogó y surdos medio/agudo
+  quedan libres para sumar).

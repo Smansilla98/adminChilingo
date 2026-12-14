@@ -29,6 +29,7 @@
             ['Órdenes de compra', 'ordenes-compra.index', 'bi-cart', 'admin.ordenes_compra', 'Módulos'],
             ['Programa', 'programa.index', 'bi-journal-text', 'programa', 'Módulos'],
             ['Partituras', 'programa.partituras.index', 'bi-file-earmark-music', 'programa', 'Módulos'],
+            ['Muestras', 'muestras.index', 'bi-soundwave', null, 'Módulos'],
             ['Biblioteca', 'biblioteca.index', 'bi-images', null, 'Módulos'],
             ['Moderar biblioteca', 'biblioteca.admin.index', 'bi-shield-check', null, 'Módulos'],
             ['Diseño', 'disenos.index', 'bi-palette', 'admin.disenos', 'Módulos'],
