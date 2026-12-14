@@ -24,18 +24,24 @@ class MuestraController extends Controller
     {
         $busqueda = trim((string) $request->query('q', ''));
         $genero = trim((string) $request->query('genero', ''));
+        $compas = trim((string) $request->query('compas', ''));
 
-        $muestras = Muestra::query()
+        $todas = Muestra::query()
             ->buscar($busqueda)
             ->when($genero !== '', fn ($q) => $q->where('genero', $genero))
             ->orderBy('nombre')
             ->get();
+        // El compás vive dentro de la partitura (JSON): se filtra acá, son pocas muestras.
+        $muestras = $compas === '' ? $todas : $todas->filter(fn (Muestra $m) => $m->compas() === $compas)->values();
 
         return view('muestras.index', [
             'muestras' => $muestras,
             'generos' => Muestra::query()->whereNotNull('genero')->distinct()->orderBy('genero')->pluck('genero'),
             'busqueda' => $busqueda,
             'genero' => $genero,
+            'compas' => $compas,
+            'compases' => Muestra::query()->get(['id', 'score'])->map(fn (Muestra $m) => $m->compas())->unique()->sort()->values(),
+            'compasesNuevos' => MuestraGrilla::COMPASES,
             'puedeEditar' => EdicionPrograma::puedeEditar($request->user()),
         ]);
     }
@@ -71,13 +77,14 @@ class MuestraController extends Controller
             'nombre' => 'required|string|min:2|max:160',
             'genero' => 'nullable|string|max:80',
             'tempo' => 'nullable|integer|min:40|max:240',
+            'compas' => 'nullable|in:'.implode(',', MuestraGrilla::COMPASES),
         ]);
 
         $muestra = Muestra::query()->create([
             'nombre' => trim($data['nombre']),
             'genero' => trim((string) ($data['genero'] ?? '')) ?: null,
             'tempo' => (int) ($data['tempo'] ?? 100),
-            'score' => MuestraGrilla::vacia(trim($data['nombre']), (int) ($data['tempo'] ?? 100)),
+            'score' => MuestraGrilla::vacia(trim($data['nombre']), (int) ($data['tempo'] ?? 100), $data['compas'] ?? '4/4'),
             'creado_por' => $request->user()?->id,
             'editado_por' => EdicionPrograma::autor($request->user()),
             'editado_at' => now(),

@@ -65,6 +65,60 @@ class MuestrasTest extends TestCase
         MuestraGrilla::aScore(['nombre' => 'Mal', 'cuerdas' => [['instrumento' => 'kick', 'compases' => ['x...']]]]);
     }
 
+    public function test_grilla_de_6_8_se_agrupa_por_negra_con_puntillo(): void
+    {
+        $score = MuestraGrilla::aScore(['nombre' => 'Seis por ocho', 'tempo' => 90, 'compas' => '6/8', 'pasos' => 12, 'cuerdas' => [
+            ['instrumento' => 'surdo_grave', 'compases' => ['x.....x.x...']],
+            ['instrumento' => 'agogo', 'compases' => ['x.x.x.x.x.x.']],
+        ]]);
+        $normal = PartituraScore::normalizar($score);
+
+        $this->assertNotNull($normal);
+        $this->assertSame(['num' => 6, 'den' => 8], $normal['timeSignature']);
+        $compas = $normal['sections'][0]['measures'][0];
+        foreach ($compas['voces'] as $id => $notas) {
+            $ticks = array_sum(array_map(fn ($n) => PartituraScore::ticksDeNota($n), $notas));
+            $this->assertSame(144, $ticks, "La voz de {$id} tiene que llenar el compás de 6/8.");
+        }
+
+        // Primer tiempo: un golpe que dura todo el pulso → negra con puntillo; después corchea + negra.
+        $grave = array_map(fn ($n) => [$n['dur'], $n['dots'], $n['rest']], $compas['voces']['surdo_grave']);
+        $this->assertSame([['q', 1, false], ['8', 0, false], ['q', 0, false]], $grave);
+        $this->assertCount(6, array_filter($compas['voces']['agogo'], fn ($n) => ! $n['rest']));
+
+        // Sin "pasos", en 6/8 se asume una grilla de semicorcheas (12); también vale de corcheas (6).
+        $corcheas = MuestraGrilla::aScore(['nombre' => 'x', 'compas' => '6/8', 'pasos' => 6, 'cuerdas' => [
+            ['instrumento' => 'palmas', 'compases' => ['x..x.x']],
+        ]]);
+        $palmas = array_map(fn ($n) => [$n['dur'], $n['dots']], $corcheas['sections'][0]['measures'][0]['voces']['palmas']);
+        $this->assertSame([['q', 1], ['q', 0], ['8', 0]], $palmas);
+    }
+
+    public function test_pasos_que_no_entran_en_el_compas_fallan(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        // 12 pasos en 4/4 serían tresillos: no se pueden escribir como grilla.
+        MuestraGrilla::aScore(['nombre' => 'Mal', 'compas' => '4/4', 'pasos' => 12, 'cuerdas' => [
+            ['instrumento' => 'palmas', 'compases' => ['x..x..x..x..']],
+        ]]);
+    }
+
+    public function test_se_crea_en_6_8_y_se_filtra_por_compas(): void
+    {
+        $this->artisan('muestras:cargar');
+        $this->actingAs($this->editor());
+
+        $this->post(route('muestras.store'), ['nombre' => 'Chacarera', 'compas' => '6/8'])->assertRedirect();
+        $m = Muestra::query()->where('slug', 'chacarera')->firstOrFail();
+        $this->assertSame('6/8', $m->compas());
+        $this->assertSame(['num' => 6, 'den' => 8], PartituraScore::normalizar($m->score)['timeSignature']);
+
+        $this->post(route('muestras.store'), ['nombre' => 'Raro', 'compas' => '7/8'])->assertSessionHasErrors('compas');
+
+        $this->get(route('muestras.index', ['compas' => '6/8']))->assertOk()->assertSee('<h3>Chacarera</h3>', false)->assertDontSee('<h3>Afrobeats</h3>', false);
+        $this->get(route('muestras.index'))->assertSee('6/8 ·', false)->assertSee('4/4 ·', false);
+    }
+
     public function test_cargar_es_idempotente_y_no_pisa_ediciones(): void
     {
         $this->artisan('muestras:cargar')->assertSuccessful();

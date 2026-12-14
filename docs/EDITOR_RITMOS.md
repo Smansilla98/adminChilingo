@@ -279,6 +279,12 @@ el programa.
   `.` silencio · `x` golpe · `X` fuerte (f) · `p` suave (p). Un texto por compás; si una
   cuerda trae menos compases, repite el último. `php artisan muestras:cargar` crea las que
   faltan (corre solo en cada deploy); `--actualizar` rehace las que nadie editó desde la web.
+- **Compases:** `compas` acepta 4/4, 2/4, 3/4, 6/8 y 12/8. Los simples se agrupan por
+  negra; 6/8 y 12/8 por negra con puntillo (3 corcheas). Si falta `pasos`, se asume
+  semicorcheas (16 en 4/4, 12 en 6/8, 24 en 12/8); en 6/8 también vale `"pasos": 6`
+  (corcheas). Grillas de tresillo en 4/4 (12 pasos) no se aceptan: pasalas como 12/8.
+  Ejemplo 6/8: `{ "compas": "6/8", "pasos": 12, "cuerdas": [{ "instrumento": "surdo_grave",
+  "compases": ["x.....x.x..."] }] }`. Desde la web, "Nueva muestra" deja elegir el compás.
 - **Equivalencias usadas para batería:** kick → surdo grave, snare → redoblante,
   rim → repique en chapa, shakers → palmas, percs → timbal (agogó y surdos medio/agudo
   quedan libres para sumar).

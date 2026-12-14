@@ -8,7 +8,7 @@
 
 <div class="biblio-hero">
     <div>
-        <p class="biblio-eyebrow"><a href="{{ route('muestras.index') }}">Muestras</a>@if($muestra->genero) · {{ $muestra->genero }}@endif · {{ $muestra->tempo }} BPM</p>
+        <p class="biblio-eyebrow"><a href="{{ route('muestras.index') }}">Muestras</a>@if($muestra->genero) · {{ $muestra->genero }}@endif · {{ $muestra->compas() }} · {{ $muestra->tempo }} BPM</p>
         <h1>{{ $muestra->nombre }}</h1>
         @if($muestra->descripcion)
             <p class="biblio-lead">{{ $muestra->descripcion }}</p>

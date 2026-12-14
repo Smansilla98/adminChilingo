@@ -12,6 +12,9 @@ use InvalidArgumentException;
  * Cada compás es un texto de `pasos` caracteres:
  *   .  silencio      x  golpe      X  golpe fuerte (f)      p  golpe suave (p)
  *
+ * Compases simples (4/4, 2/4, 3/4) se agrupan por negra; compuestos (6/8, 12/8) por
+ * negra con puntillo (3 corcheas), como se escriben los toques de 6/8.
+ *
  * La muestra lleva todas las cuerdas (las que no tocan quedan en silencio), así en el
  * editor se puede sumar cualquier tambor sin agregar instrumentos a mano.
  */
@@ -20,11 +23,14 @@ final class MuestraGrilla
     /** Cuerdas de La Chilinga, en el orden del cuadernillo (sin la voz "Todos"). */
     public const CUERDAS = ['surdo_grave', 'surdo_medio', 'surdo_agudo', 'redoblante', 'repique', 'timbal', 'agogo', 'palmas'];
 
+    /** Compases que se pueden elegir al crear una muestra. */
+    public const COMPASES = ['4/4', '2/4', '3/4', '6/8', '12/8'];
+
     /** Figuras que entran en un tiempo, de mayor a menor: [dur, puntillos, ticks]. */
-    private const FIGURAS = [['q', 0, 48], ['8', 1, 36], ['8', 0, 24], ['16', 1, 18], ['16', 0, 12], ['32', 0, 6]];
+    private const FIGURAS = [['q', 1, 72], ['q', 0, 48], ['8', 1, 36], ['8', 0, 24], ['16', 1, 18], ['16', 0, 12], ['32', 0, 6]];
 
     /**
-     * Definición: nombre, tempo, compas ("4/4"), pasos (16) y cuerdas[] con instrumento,
+     * Definición: nombre, tempo, compas ("4/4", "6/8"…), pasos (16; en 6/8, 12 o 6) y cuerdas[] con instrumento,
      * golpe opcional y compases[] (un texto por compás).
      *
      * @param  array<string, mixed>  $def
@@ -32,15 +38,17 @@ final class MuestraGrilla
      */
     public static function aScore(array $def): array
     {
-        [$num, $den] = array_map('intval', explode('/', (string) ($def['compas'] ?? '4/4')) + [1 => 4]);
-        $ts = ['num' => max(1, $num), 'den' => $den ?: 4];
+        $ts = self::compas((string) ($def['compas'] ?? '4/4'));
         $capacidad = PartituraScore::ticksDeCompas($ts);
-        $pasos = (int) ($def['pasos'] ?? 16);
-        if ($pasos < $ts['num'] || $capacidad % $pasos !== 0 || $pasos % $ts['num'] !== 0) {
+        $ticksTiempo = self::ticksTiempo($ts);
+        $pasos = (int) ($def['pasos'] ?? ($ts['den'] === 8 ? $ts['num'] * 2 : $ts['num'] * 4));
+        // Cada paso tiene que ser al menos una fusa y el tiempo tiene que partirse en pasos enteros.
+        if ($pasos < 1 || $capacidad % $pasos !== 0 || intdiv($capacidad, $pasos) % 6 !== 0
+            || $ticksTiempo % intdiv($capacidad, $pasos) !== 0) {
             throw new InvalidArgumentException("Pasos inválidos ({$pasos}) para el compás {$ts['num']}/{$ts['den']}.");
         }
         $ticksPaso = intdiv($capacidad, $pasos);
-        $pasosTiempo = intdiv($pasos, $ts['num']);
+        $pasosTiempo = intdiv($ticksTiempo, $ticksPaso);
 
         $filas = [];
         $totalCompases = 0;
@@ -105,14 +113,14 @@ final class MuestraGrilla
     }
 
     /**
-     * Muestra vacía con todas las cuerdas (2 compases de 4/4 en silencio), para empezar
+     * Muestra vacía con todas las cuerdas (2 compases en silencio), para empezar
      * a escribir desde el editor.
      *
      * @return array<string, mixed>
      */
-    public static function vacia(string $nombre, int $tempo = 100): array
+    public static function vacia(string $nombre, int $tempo = 100, string $compas = '4/4'): array
     {
-        $ts = ['num' => 4, 'den' => 4];
+        $ts = self::compas($compas);
         $seccion = PartituraScore::seccionVacia($nombre, self::CUERDAS, $ts, 2);
 
         return [
@@ -127,6 +135,41 @@ final class MuestraGrilla
             ),
             'sections' => [$seccion],
         ];
+    }
+
+    /**
+     * "6/8" → ['num' => 6, 'den' => 8]. Solo compases que el editor sabe escribir.
+     *
+     * @return array{num:int, den:int}
+     */
+    public static function compas(string $texto): array
+    {
+        if (! preg_match('#^\s*(\d{1,2})\s*/\s*(2|4|8|16)\s*$#', $texto, $m) || (int) $m[1] < 1 || (int) $m[1] > 12) {
+            throw new InvalidArgumentException("Compás inválido: {$texto}.");
+        }
+
+        return ['num' => (int) $m[1], 'den' => (int) $m[2]];
+    }
+
+    /**
+     * Compás compuesto (6/8, 9/8, 12/8): el pulso es la negra con puntillo.
+     *
+     * @param  array{num:int, den:int}  $ts
+     */
+    public static function esCompuesto(array $ts): bool
+    {
+        return (int) $ts['den'] === 8 && (int) $ts['num'] % 3 === 0 && (int) $ts['num'] > 3;
+    }
+
+    /**
+     * Ticks de un tiempo: negra con puntillo en compuestos, una unidad del denominador
+     * en el resto (negra en x/4, corchea en 3/8).
+     *
+     * @param  array{num:int, den:int}  $ts
+     */
+    private static function ticksTiempo(array $ts): int
+    {
+        return self::esCompuesto($ts) ? 72 : intdiv(PartituraScore::TPQ * 4, $ts['den']);
     }
 
     /**

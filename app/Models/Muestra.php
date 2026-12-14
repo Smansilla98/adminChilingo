@@ -75,6 +75,14 @@ class Muestra extends Model
         $q->where(fn (Builder $w) => $w->where('nombre', 'like', "%{$texto}%")->orWhere('genero', 'like', "%{$texto}%"));
     }
 
+    /** Compás de la muestra ("4/4", "6/8"…), leído de la partitura. */
+    public function compas(): string
+    {
+        $ts = is_array($this->score['timeSignature'] ?? null) ? $this->score['timeSignature'] : [];
+
+        return ((int) ($ts['num'] ?? 4)).'/'.((int) ($ts['den'] ?? 4));
+    }
+
     /** Partitura válida (normalizada) o null si todavía no tiene golpes. */
     public function scoreNormalizado(): ?array
     {

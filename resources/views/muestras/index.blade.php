@@ -6,7 +6,8 @@
 @section('content')
 @php
     use App\Support\PartituraScore;
-    $hayFiltro = $busqueda !== '' || $genero !== '';
+    $hayFiltro = $busqueda !== '' || $genero !== '' || $compas !== '';
+    $filtro = fn (array $cambios) => route('muestras.index', array_filter(array_merge(['q' => $busqueda, 'genero' => $genero, 'compas' => $compas], $cambios)));
 @endphp
 
 <div class="biblio-hero">
@@ -24,13 +25,13 @@
 <form action="{{ route('muestras.store') }}" method="POST" class="ito-card p-3 mb-3">
     @csrf
     <p class="fw-semibold mb-2">Nueva muestra</p>
-    <p class="small text-muted mb-3">Abre el editor con todas las cuerdas en silencio (2 compases de 4/4). Escribí en la grilla o importá un MIDI o MusicXML.</p>
+    <p class="small text-muted mb-3">Abre el editor con todas las cuerdas en silencio (2 compases del compás que elijas). Escribí en la grilla o importá un MIDI o MusicXML.</p>
     <div class="row g-2 align-items-end">
-        <div class="col-md-5">
+        <div class="col-md-4">
             <label class="form-label" for="muestra-nombre">Nombre</label>
             <input id="muestra-nombre" class="form-control" type="text" name="nombre" required minlength="2" maxlength="160" placeholder="Ej. Funk carioca">
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label" for="muestra-genero">Género</label>
             <input id="muestra-genero" class="form-control" type="text" name="genero" maxlength="80" list="muestra-generos" placeholder="Opcional">
             <datalist id="muestra-generos">
@@ -40,6 +41,12 @@
         <div class="col-md-2">
             <label class="form-label" for="muestra-tempo">BPM</label>
             <input id="muestra-tempo" class="form-control" type="number" name="tempo" min="40" max="240" value="100">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="muestra-compas">Compás</label>
+            <select id="muestra-compas" class="form-select" name="compas">
+                @foreach($compasesNuevos as $c)<option value="{{ $c }}">{{ $c }}</option>@endforeach
+            </select>
         </div>
         <div class="col-md-2">
             <button type="submit" class="btn btn-outline-primary w-100">Crear y editar</button>
@@ -53,9 +60,16 @@
         <i class="bi bi-search" aria-hidden="true"></i>
         <input type="search" name="q" value="{{ $busqueda }}" placeholder="Buscar muestra o género…" aria-label="Buscar muestra">
     </div>
+    @if($genero !== '')<input type="hidden" name="genero" value="{{ $genero }}">@endif
+    @if($compas !== '')<input type="hidden" name="compas" value="{{ $compas }}">@endif
     @foreach($generos as $g)
-        <a class="prog-chip {{ $genero === $g ? 'is-on' : '' }}" href="{{ route('muestras.index', array_filter(['q' => $busqueda, 'genero' => $genero === $g ? null : $g])) }}">{{ $g }}</a>
+        <a class="prog-chip {{ $genero === $g ? 'is-on' : '' }}" href="{{ $filtro(['genero' => $genero === $g ? null : $g]) }}">{{ $g }}</a>
     @endforeach
+    @if($compases->count() > 1 || $compas !== '')
+        @foreach($compases as $c)
+            <a class="prog-chip {{ $compas === $c ? 'is-on' : '' }}" href="{{ $filtro(['compas' => $compas === $c ? null : $c]) }}" aria-label="Compás {{ $c }}">{{ $c }}</a>
+        @endforeach
+    @endif
     <button type="submit" class="btn btn-sm btn-outline-secondary">Buscar</button>
     @if($hayFiltro)
         <a href="{{ route('muestras.index') }}" class="btn btn-sm btn-link">Limpiar</a>
@@ -70,7 +84,7 @@
             @php $cuerdas = $m->cuerdasQueSuenan(); @endphp
             <article class="prog-toque-tile" style="cursor: default;">
                 <div class="prog-toque-tile__top">
-                    <span class="prog-toque-tile__n">{{ $m->genero ?: 'Muestra' }} · {{ $m->tempo }} BPM</span>
+                    <span class="prog-toque-tile__n">{{ $m->genero ?: 'Muestra' }} · {{ $m->compas() }} · {{ $m->tempo }} BPM</span>
                 </div>
                 <h3>{{ $m->nombre }}</h3>
                 <div class="prog-pills">
