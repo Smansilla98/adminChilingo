@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Acceso\EdicionPrograma;
 use App\Domain\Partituras\Transcripciones;
 use App\Domain\Partituras\TranscriptorClient;
 use App\Models\PartituraTranscripcion;
@@ -102,7 +103,8 @@ class PartituraGrabacionController extends Controller
 
     private function exigirEdicion(ProgramaRitmo $programaRitmo): void
     {
-        if (! config('chilinga.edicion_publica_programa') && ! auth()->user()?->can('partituras.admin')) {
+        // Misma regla que el resto del editor: partituras.edit o partituras.admin (o edición pública con cuenta).
+        if (! EdicionPrograma::puedeEditar(auth()->user())) {
             abort(403, 'La edición del programa requiere iniciar sesión con permiso.');
         }
         $this->abortSiNoPublico($programaRitmo);
