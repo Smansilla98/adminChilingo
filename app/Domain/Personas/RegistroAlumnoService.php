@@ -3,6 +3,7 @@
 namespace App\Domain\Personas;
 
 use App\Domain\Acceso\AjustesCuentas;
+use App\Domain\Acceso\AvisoAdministracion;
 use App\Models\Alumno;
 use App\Models\Auditoria;
 use App\Models\Persona;
@@ -10,6 +11,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -32,6 +34,16 @@ class RegistroAlumnoService
      */
     public const NO_ENCONTRADO = 'No pudimos crear la cuenta con esos datos. Revisá el DNI, la fecha de nacimiento y el código (si te dieron uno). Si ya tenés cuenta, entrá con tu DNI o usá «Olvidé mi contraseña». Si sigue sin funcionar, pedile a tu profe o a administración.';
 
+    /** Intentos fallidos por DNI (con cualquier IP) antes de bloquear el autoregistro de ese DNI. */
+    public const MAX_INTENTOS_DNI = 5;
+
+    public const SEGUNDOS_BLOQUEO_DNI = 86400;
+
+    /** Edad hasta la que administración recibe un aviso cuando el alumno crea su cuenta solo. */
+    public const MAYORIA_EDAD = 18;
+
+    public const BLOQUEADO = self::NO_ENCONTRADO.' Por seguridad, hubo demasiados intentos con ese DNI: comunicate con administración para crear la cuenta.';
+
     public const MENOR = 'Si tenés menos de 13 años, la cuenta te la da la escuela: pedile a tu profe o a administración el acceso a la app.';
 
     /**
@@ -42,6 +54,12 @@ class RegistroAlumnoService
         $dni = self::soloNumeros($datos['dni']);
         $fecha = Carbon::parse($datos['fecha_nacimiento']);
         $nacimiento = $fecha->toDateString();
+
+        // Límite por DNI, independiente de la IP: frena el barrido de fechas de nacimiento de una persona.
+        $claveLimite = self::claveLimite($dni);
+        if (RateLimiter::tooManyAttempts($claveLimite, self::MAX_INTENTOS_DNI)) {
+            throw ValidationException::withMessages(['dni' => self::BLOQUEADO]);
+        }
 
         // Depende solo de lo que escribió: no revela si el alumno existe.
         if ($fecha->diffInYears(now()) < AjustesCuentas::EDAD_MINIMA_REGISTRO) {
@@ -63,6 +81,7 @@ class RegistroAlumnoService
         }
 
         if (! $alumno || $yaTiene) {
+            $this->registrarFallo($dni);
             throw ValidationException::withMessages(['dni' => self::NO_ENCONTRADO]);
         }
 
@@ -71,7 +90,7 @@ class RegistroAlumnoService
             throw ValidationException::withMessages(['email' => 'Ese correo ya lo usa otra cuenta. Escribí otro o dejalo vacío.']);
         }
 
-        return DB::transaction(function () use ($alumno, $persona, $dni, $nacimiento, $email, $datos, $codigo) {
+        $user = DB::transaction(function () use ($alumno, $persona, $dni, $nacimiento, $email, $datos, $codigo) {
             if ($codigo) {
                 $this->codigos->marcarUsado($codigo);
             }
@@ -101,6 +120,67 @@ class RegistroAlumnoService
 
             return $user;
         });
+
+        RateLimiter::clear($claveLimite);
+        if ($fecha->diffInYears(now()) < self::MAYORIA_EDAD) {
+            AvisoAdministracion::enviar('registro-menor:'.$user->id, [
+                'titulo' => 'Cuenta creada por un alumno menor de edad: '.$user->name,
+                'mensaje' => $user->name.' (DNI '.$dni.', menor de '.self::MAYORIA_EDAD.' años) creó su cuenta solo desde el registro. '
+                    .'Revisá que sea la persona correcta y avisale a su familia o responsable.',
+                'enlace' => $user->persona_id ? '/personas/'.$user->persona_id : null,
+                'datos' => ['usuario_id' => $user->id],
+            ]);
+        }
+
+        return $user;
+    }
+
+    public static function claveLimite(string $dni): string
+    {
+        return 'registro-dni:'.$dni;
+    }
+
+    /**
+     * Suma un intento fallido al DNI (exista o no: así el límite no revela quién está inscripto).
+     * Al llegar al máximo se avisa a administración, solo si el DNI es de un alumno cargado.
+     */
+    private function registrarFallo(string $dni): void
+    {
+        if ($dni === '') {
+            return;
+        }
+        $clave = self::claveLimite($dni);
+        RateLimiter::hit($clave, self::SEGUNDOS_BLOQUEO_DNI);
+        if (RateLimiter::attempts($clave) !== self::MAX_INTENTOS_DNI) {
+            return;
+        }
+
+        $alumno = $this->conDni($dni);
+        Auditoria::registrar('registro.alumno.dni_bloqueado', $alumno ?? 'Alumno', null, ['dni' => $dni]);
+        if (! $alumno) {
+            return;
+        }
+        AvisoAdministracion::enviar('registro-dni-bloqueado:'.$dni.':'.now()->format('YmdHi'), [
+            'titulo' => 'Registro bloqueado por intentos: DNI '.$dni,
+            'mensaje' => 'Hubo '.self::MAX_INTENTOS_DNI.' intentos fallidos de crear la cuenta de '.$alumno->nombre_apellido
+                .' (DNI '.$dni.') con datos que no coinciden. El autoregistro de ese DNI queda bloqueado 24 horas. '
+                .'Si fue la propia persona, dale el acceso desde su ficha; si no, puede ser alguien intentando entrar en su nombre.',
+            'enlace' => $alumno->persona_id ? '/personas/'.$alumno->persona_id : null,
+            'datos' => ['alumno_id' => $alumno->id],
+        ]);
+    }
+
+    private function conDni(string $dni): ?Alumno
+    {
+        if (strlen($dni) < 6) {
+            return null;
+        }
+        $variantes = array_values(array_unique([$dni, number_format((float) $dni, 0, '', '.')]));
+
+        return Alumno::query()
+            ->where(fn ($q) => $q->whereIn('dni', $variantes)
+                ->orWhereHas('persona', fn ($p) => $p->whereIn('dni', $variantes)))
+            ->first();
     }
 
     /** Alumno activo cuyo DNI y fecha de nacimiento (de su ficha o de su persona) coinciden. */
