@@ -22,6 +22,7 @@ class BibliotecaPublicController extends Controller
 
     public function create(Request $request)
     {
+        $maxMb = (int) ((auth()->check() ? BibliotecaService::ARCHIVO_MAX_KB : BibliotecaService::ARCHIVO_MAX_KB_ANONIMO) / 1024);
         $toques = app(CatalogoBiblioteca::class)->toquesParaSelect(auth()->user());
         $instrumentos = BibliotecaItem::instrumentosOpciones();
         $toquePre = trim((string) $request->query('toque', old('toque', '')));
@@ -35,6 +36,8 @@ class BibliotecaPublicController extends Controller
             'instrumentos' => $instrumentos,
             'toquePre' => $toquePre,
             'instrumentoPre' => $instrumentoPre,
+            'maxMb' => $maxMb,
+            'anonimo' => ! auth()->check(),
         ]);
     }
 
@@ -46,7 +49,7 @@ class BibliotecaPublicController extends Controller
 
         // Honeypot anti-bot
         if (filled($request->input('website'))) {
-            return redirect()->route('biblioteca.index')->with('success', '¡Gracias! Tu material se publicó.');
+            return redirect()->route('biblioteca.index')->with('success', BibliotecaService::MENSAJE_PENDIENTE);
         }
 
         $errorSubida = $this->mensajeErrorSubida($request);
@@ -55,8 +58,14 @@ class BibliotecaPublicController extends Controller
         }
 
         $servicio = app(BibliotecaService::class);
-        $validated = $request->validate($servicio->reglas(), $servicio->mensajes());
-        $item = $servicio->publicar($validated, $request->file('archivo'), $request->ip());
+        // Sin sesión: archivo más chico, cuota diaria por IP y el aporte queda en revisión.
+        $anonimo = ! auth()->check();
+        $validated = $request->validate($servicio->reglas($anonimo), $servicio->mensajes($anonimo));
+        $item = $servicio->publicar($validated, $request->file('archivo'), $request->ip(), $anonimo);
+
+        if ($item->estado === BibliotecaItem::PENDIENTE) {
+            return redirect()->route('biblioteca.index')->with('success', BibliotecaService::MENSAJE_PENDIENTE);
+        }
 
         $item->load('toque');
         if ($item->urlPasarAlEditor()) {
@@ -121,11 +130,11 @@ class BibliotecaPublicController extends Controller
         }
 
         return match ($file->getError()) {
-            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'El servidor rechazó el archivo por tamaño (máximo 100 MB). Comprimí el MP4 o pegá un enlace (YouTube, Drive, etc.).',
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'El servidor rechazó el archivo por tamaño. Comprimí el MP4 o pegá un enlace (YouTube, Drive, etc.).',
             UPLOAD_ERR_PARTIAL => 'La subida se interrumpió. Probá de nuevo con mejor conexión.',
             UPLOAD_ERR_NO_FILE => 'No se recibió el archivo. Elegí el MP4 de nuevo.',
             UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE => 'El servidor no pudo guardar el archivo temporal. Reintentá en unos minutos.',
-            default => 'No se pudo subir el archivo. Si es un MP4 grande, comprimilo a menos de 100 MB o pegá un enlace.',
+            default => 'No se pudo subir el archivo. Si es un MP4 grande, comprimilo o pegá un enlace.',
         };
     }
 

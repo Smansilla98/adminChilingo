@@ -26,7 +26,7 @@ class BibliotecaController extends Controller
         $modera = $this->modera($request);
         $query = BibliotecaItem::query()->with(['tags', 'toque:id,nombre,slug'])->latest();
         $estado = (string) $request->input('estado', 'publicado');
-        if ($modera && in_array($estado, ['publicado', 'oculto', 'todos'], true)) {
+        if ($modera && ($estado === 'todos' || array_key_exists($estado, BibliotecaItem::ESTADOS))) {
             if ($estado !== 'todos') {
                 $query->where('estado', $estado);
             }

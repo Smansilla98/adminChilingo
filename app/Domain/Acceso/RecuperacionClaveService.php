@@ -2,11 +2,11 @@
 
 namespace App\Domain\Acceso;
 
-use App\Domain\Notificaciones\NotificacionService;
 use App\Domain\Personas\RegistroAlumnoService;
 use App\Models\Auditoria;
 use App\Models\User;
 use App\Services\WhatsAppService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -40,20 +40,39 @@ final class RecuperacionClaveService
         if ($usuario === '') {
             return null;
         }
-        if (preg_match('/^[\d.\s-]+$/', $usuario)) {
+        if (self::esDni($usuario)) {
             $usuario = RegistroAlumnoService::soloNumeros($usuario);
         }
 
         return User::query()->where('username', $usuario)->orWhere('email', $usuario)->first();
     }
 
+    /**
+     * Forma única del identificador para los límites: DNI sin puntos ni espacios y el resto en
+     * minúsculas, así «30.123.456», «30 123 456» y «30123456» cuentan como la misma cuenta.
+     */
+    public static function normalizarIdentificador(string $usuario): string
+    {
+        $usuario = trim($usuario);
+
+        return self::esDni($usuario) ? RegistroAlumnoService::soloNumeros($usuario) : mb_strtolower($usuario);
+    }
+
+    private static function esDni(string $usuario): bool
+    {
+        return (bool) preg_match('/^[\d.\s-]+$/', $usuario);
+    }
+
     /** @return array{canal: string|null} canal usado; null si la cuenta no tiene a dónde mandarlo. */
     public function iniciar(string $usuario): array
     {
         $user = $this->buscarCuenta($usuario);
-        // Toda solicitud avisa a administración: la recuperación automática no siempre llega (sin correo o sin WhatsApp),
-        // así que administración restaura la clave. Se avisa con o sin cuenta, sin revelar nada al solicitante.
-        $this->avisarAdministracion($user, trim($usuario));
+        // Se avisa a administración: la recuperación automática no siempre llega (sin correo o sin WhatsApp),
+        // así que administración restaura la clave. Solo si la cuenta existe y, como mucho, un aviso cada 6 horas
+        // por cuenta (alguien insistiendo no llena de correos a administración). Al solicitante se le responde igual siempre.
+        if ($user) {
+            $this->avisarAdministracion($user, trim($usuario));
+        }
 
         if (! $user || ! $user->activo) {
             return ['canal' => null];
@@ -119,44 +138,35 @@ final class RecuperacionClaveService
         DB::transaction(function () use ($user, $recuperacion, $nueva) {
             $recuperacion->forceFill(['usado_at' => now()])->save();
             $user->forceFill(['password' => Hash::make($nueva), 'debe_cambiar_clave' => false])->save();
-            $user->tokens()->delete();
+            app(UsuarioService::class)->cerrarSesiones($user);
             $this->dispositivos->limpiarHuerfanos($user);
         });
 
         Auditoria::registrar('acceso.recuperar_clave.confirmada', $user, null, []);
     }
 
+    /** Horas mínimas entre dos avisos a administración por la misma cuenta. */
+    public const HORAS_ENTRE_AVISOS = 6;
+
     /**
      * Aviso interno y por correo a los administradores: alguien pidió recuperar una contraseña.
      */
-    private function avisarAdministracion(?User $user, string $identificador): void
+    private function avisarAdministracion(User $user, string $identificador): void
     {
-        $cuenta = $user
-            ? 'la cuenta de '.$user->name.' (usuario '.$user->username.')'
-            : 'un identificador que no corresponde a ninguna cuenta activa';
+        if (! Cache::add('recuperacion-clave-aviso:'.$user->id, true, now()->addHours(self::HORAS_ENTRE_AVISOS))) {
+            return;
+        }
 
-        $contenido = [
+        AvisoAdministracion::enviar('recuperacion-clave:'.Str::uuid(), [
             'tipo' => 'aviso',
             'titulo' => 'Pedido de recuperación de contraseña: '.$identificador,
-            'mensaje' => 'Se pidió recuperar la contraseña de '.$cuenta.'. Administración tiene que restaurarla: '
-                .'desde la ficha de la persona, dar una clave provisoria y avisarle a la persona.',
-            'enlace' => $user?->persona_id ? '/personas/'.$user->persona_id : null,
-            'datos' => ['usuario_id' => $user?->id],
-        ];
-
-        $clave = 'recuperacion-clave:'.Str::uuid();
-        $notificaciones = app(NotificacionService::class);
-        foreach ($this->administradores() as $admin) {
-            $notificaciones->enviar($admin, $clave.':'.$admin->id, $contenido, ['interna', 'mail']);
-        }
-    }
-
-    /** @return list<User> */
-    private function administradores(): array
-    {
-        return User::query()->where('activo', true)->get()
-            ->filter(fn (User $u) => $u->acceso()->esAdministrador())
-            ->values()->all();
+            'mensaje' => 'Se pidió recuperar la contraseña de la cuenta de '.$user->name.' (usuario '.$user->username.'). '
+                .'Si no le llega el código, administración tiene que restaurarla: desde la ficha de la persona, '
+                .'dar una clave provisoria y avisarle a la persona. (Los pedidos repetidos de las próximas '
+                .self::HORAS_ENTRE_AVISOS.' horas no generan otro aviso.)',
+            'enlace' => $user->persona_id ? '/personas/'.$user->persona_id : null,
+            'datos' => ['usuario_id' => $user->id],
+        ]);
     }
 
     /** Correo que sirve para mandar el código (no las direcciones «.invalid» de cuentas sin correo). */

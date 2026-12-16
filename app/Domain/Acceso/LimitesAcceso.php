@@ -27,7 +27,8 @@ final class LimitesAcceso
         });
 
         RateLimiter::for('recuperar-clave', function (Request $request) {
-            $quien = mb_strtolower(trim((string) $request->input('usuario')));
+            // Misma forma que usa buscarCuenta(): con o sin puntos, es la misma cuenta.
+            $quien = RecuperacionClaveService::normalizarIdentificador((string) $request->input('usuario'));
 
             return [
                 Limit::perMinute(5)->by('rec-ip:'.$request->ip()),

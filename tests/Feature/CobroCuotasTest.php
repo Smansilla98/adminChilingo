@@ -187,6 +187,7 @@ class CobroCuotasTest extends TestCase
     {
         config(['services.mercadopago' => ['access_token' => 'TEST-token', 'webhook_secret' => 'secreto']]);
         Http::fake(['api.mercadopago.com/v1/payments/*' => Http::response(['status' => 'pending', 'external_reference' => 'CH-NADA'])]);
+        $this->travelTo(\Carbon\Carbon::createFromTimestamp(1700000000 + 30)); // la firma vence a los 10 minutos
         $firma = hash_hmac('sha256', 'id:42;request-id:req-1;ts:1700000000;', 'secreto');
         $this->postJson('/webhooks/mercadopago', ['type' => 'payment', 'data' => ['id' => '42']], ['x-signature' => "ts=1700000000,v1={$firma}", 'x-request-id' => 'req-1'])
             ->assertOk();

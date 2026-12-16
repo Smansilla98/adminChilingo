@@ -11,8 +11,8 @@ use Illuminate\Support\Str;
  * Cuentas de arranque: administración y perfiles de ejemplo para probar.
  *
  * Solo se crean si no existen (no pisa contraseñas cambiadas). Las contraseñas no son
- * fijas: salen de SEED_PASSWORD o, si no está, se generan al azar y se muestran una vez
- * en la consola. En producción solo se crea la cuenta de administración.
+ * fijas: salen de SEED_PASSWORD o, si no está, se generan al azar. Nunca se imprimen (quedarían
+ * en los logs): se avisa que se generó y cómo cambiarla. En producción solo se crea la cuenta de administración.
  */
 class UsersSeeder extends Seeder
 {
@@ -33,7 +33,8 @@ class UsersSeeder extends Seeder
             if (User::query()->where('username', $username)->exists()) {
                 continue;
             }
-            $password = (string) (env('SEED_PASSWORD') ?: Str::password(16, symbols: false));
+            $semilla = (string) env('SEED_PASSWORD');
+            $password = $semilla !== '' ? $semilla : Str::password(16, symbols: false);
             $user = User::query()->create([
                 'username' => $username,
                 'name' => $nombre,
@@ -44,7 +45,11 @@ class UsersSeeder extends Seeder
             foreach ($roles as $r) {
                 $user->assignRole($r);
             }
-            $this->command?->warn("Usuario «{$username}» creado con la contraseña: {$password} (cambiala al ingresar)");
+            // La contraseña no se imprime: quedaría en los logs del despliegue.
+            $this->command?->warn("Usuario «{$username}» creado con una contraseña "
+                .($semilla !== '' ? 'tomada de SEED_PASSWORD.' : 'generada al azar (no se muestra).')
+                .' Para cambiarla: Usuarios > Reemplazar contraseña, o php artisan tinker con '
+                ."User::where('username', '{$username}')->first()->update(['password' => '...']).");
         }
     }
 }

@@ -20,6 +20,15 @@ class BibliotecaItem extends Model
         'otro' => 'Otro',
     ];
 
+    /** Aporte de un visitante sin sesión: no se ve en público hasta que moderación lo apruebe. */
+    public const PENDIENTE = 'pendiente';
+
+    public const ESTADOS = [
+        'publicado' => 'Publicado',
+        self::PENDIENTE => 'Pendiente de revisión',
+        'oculto' => 'Oculto',
+    ];
+
     protected $fillable = [
         'titulo',
         'descripcion',
