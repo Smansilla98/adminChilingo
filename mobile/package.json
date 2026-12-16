@@ -68,7 +68,7 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "doctor": "expo-doctor",
-    "export": "expo export --platform android --platform ios",
+    "export": "ITO_PERMITIR_HTTP=1 expo export --platform android --platform ios",
     "build:dev": "eas build --profile development",
     "build:staging": "eas build --profile staging",
     "build:apk": "eas build --platform android --profile preview",
@@ -80,6 +80,9 @@
   "jest": {
     "preset": "jest-expo",
     "testTimeout": 20000,
+    "moduleNameMapper": {
+      "^@/assets/(.*)$": "<rootDir>/assets/$1"
+    },
     "setupFiles": [
       "./jest.setup.ts"
     ],

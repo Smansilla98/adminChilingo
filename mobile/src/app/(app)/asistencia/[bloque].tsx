@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { type AccessibilityActionEvent, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { type AccessibilityActionEvent, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { confirmar, useToast } from '@/components/feedback';
@@ -208,6 +208,8 @@ export default function TomarAsistencia() {
         style={{ flex: 1 }}
         data={alumnos}
         keyExtractor={(a) => String(a.alumno_id)}
+        // Trae lo registrado desde otro dispositivo; las marcas sin guardar de esta pantalla se mantienen.
+        refreshControl={<RefreshControl refreshing={planilla.isRefetching} onRefresh={() => void planilla.refetch()} tintColor={C.acento} />}
         contentContainerStyle={{ padding: E.l, gap: E.s }}
         renderItem={({ item }) => {
           const tipo = marcas[item.alumno_id];

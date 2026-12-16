@@ -21,10 +21,15 @@ export default function PlanDelShow() {
   if (q.isPending || cat.isPending) return <Cargando />;
   if (q.isError) return <ErrorVista error={q.error} onReintentar={() => q.refetch()} />;
   if (cat.isError) return <ErrorVista error={cat.error} onReintentar={() => cat.refetch()} />;
-  return <EditorPlan id={id} show={q.data} cat={cat.data} />;
+  // Refrescar actualiza el catálogo (toques, instrumentos); lo que se está editando no se pisa.
+  const refrescar = () => {
+    void q.refetch();
+    void cat.refetch();
+  };
+  return <EditorPlan id={id} show={q.data} cat={cat.data} refrescando={q.isRefetching || cat.isRefetching} onRefrescar={refrescar} />;
 }
 
-function EditorPlan({ id, show, cat: catalogo }: { id: string; show: ShowDetalle; cat: CatalogoPlan }) {
+function EditorPlan({ id, show, cat: catalogo, refrescando, onRefrescar }: { id: string; show: ShowDetalle; cat: CatalogoPlan; refrescando: boolean; onRefrescar: () => void }) {
   const cat = { data: catalogo };
   const [temas, setTemas] = useState<TemaEditable[]>(() => show.temas.map((t) => ({ programa_ritmo_id: t.programa_ritmo_id, titulo: t.titulo ?? '', nombre: t.nombre })));
   const [instrumentos, setInstrumentos] = useState<InstrumentoEditable[]>(() => show.instrumentos.map((i) => ({ inventario_item_id: i.inventario_item_id, descripcion: i.descripcion ?? '', cantidad: i.cantidad, nombre: i.nombre })));
@@ -41,7 +46,7 @@ function EditorPlan({ id, show, cat: catalogo }: { id: string; show: ShowDetalle
   }), { ...opts, exito: 'Logística guardada' });
 
   return (
-    <Pantalla>
+    <Pantalla refrescando={refrescando} onRefrescar={onRefrescar}>
       <Stack.Screen options={{ title: 'Preparar el show' }} />
       <Seccion titulo="Lista de temas" ayuda="En el orden en que se tocan.">
         {temas.length === 0 && <Tenue>Todavía no hay temas.</Tenue>}

@@ -39,7 +39,7 @@ export default function MaterialDetalle() {
   };
 
   return (
-    <Pantalla>
+    <Pantalla refrescando={q.isRefetching} onRefrescar={() => void q.refetch()}>
       <Stack.Screen options={{ title: 'Material' }} />
       <Encabezado icono="local-library" titulo={m.titulo} subtitulo={[m.tipo_nombre, m.autor].filter(Boolean).join(' · ')} chips={m.estado === 'oculto' ? <Chip texto="Oculto" /> : undefined} />
       {m.tipo === 'imagen' && m.tiene_archivo && (

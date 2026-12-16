@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,14 @@ export default function Login() {
   const [verClave, setVerClave] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // Al volver de «Olvidé mi contraseña» con la clave ya cambiada.
+  const params = useLocalSearchParams<{ aviso?: string; usuario?: string }>();
+  const claveRecuperada = params.aviso === 'clave_recuperada';
+  const [usuarioTraido, setUsuarioTraido] = useState<string | undefined>(undefined);
+  if (claveRecuperada && params.usuario && params.usuario !== usuarioTraido) {
+    setUsuarioTraido(params.usuario);
+    setUsuario(params.usuario);
+  }
 
   const enviar = async () => {
     if (!usuario || !clave) {
@@ -54,6 +62,7 @@ export default function Login() {
           <Tenue style={s.centroTexto}>Ingresá con tu usuario del sistema</Tenue>
 
           <View style={s.form}>
+            {claveRecuperada && !error && <Aviso tono="exito" texto="Listo: cambiaste tu contraseña. Entrá con la nueva." />}
             <TextInput
               style={s.input}
               placeholder="Usuario, DNI o email"

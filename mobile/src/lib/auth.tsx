@@ -86,9 +86,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const limpiar = useCallback(async () => {
-    await Promise.all([almacen.del(CLAVE_TOKEN), almacen.del(CLAVE_EXPIRA), almacen.del(CLAVE_USUARIO)]);
-    configurarSesion({ token: null });
+    // El contexto elegido ("trabajando como…") es de esta cuenta: no se hereda en la próxima sesión.
+    await Promise.all([almacen.del(CLAVE_TOKEN), almacen.del(CLAVE_EXPIRA), almacen.del(CLAVE_USUARIO), almacen.del(CLAVE_CONTEXTO)]);
+    configurarSesion({ token: null, contexto: null });
     setToken(null);
+    setContexto(null);
     await cerrarCola();
     await vaciarCache(queryClient);
   }, [queryClient]);

@@ -12,7 +12,8 @@ export default function EditarFacturacion() {
   return (
     <>
       <Stack.Screen options={{ title: `${q.data.mes_nombre} ${q.data.anio} · ${q.data.sede?.nombre ?? 'Escuela'}` }} />
-      <FormFacturacion item={q.data} />
+      {/* Refrescar trae los datos del servidor; lo que ya se escribió en el formulario no se pisa. */}
+      <FormFacturacion item={q.data} refrescando={q.isRefetching} onRefrescar={() => void q.refetch()} />
     </>
   );
 }

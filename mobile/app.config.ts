@@ -33,6 +33,29 @@ if (VARIANT === 'staging') {
   }
 }
 
+/**
+ * Bundle de producción (`expo export`, que corre `eas update`, o el bundle embebido de un build
+ * release): la API tiene que ser https. Así un `eas update` lanzado desde una PC con `.env.local`
+ * (IP 192.168.x / 10.0.2.2, APP_VARIANT=development) corta acá en vez de publicar una OTA que
+ * deja a todos los teléfonos sin servidor. `expo start` (desarrollo) no pasa por este control.
+ * Escape para probar un release local contra la PC: ITO_PERMITIR_HTTP=1.
+ */
+const esBundleProduccion = process.env.NODE_ENV === 'production';
+const esBuildDeDesarrollo = process.env.EAS_BUILD_PROFILE === 'development';
+if (esBundleProduccion && !esBuildDeDesarrollo && process.env.ITO_PERMITIR_HTTP !== '1') {
+  const url = process.env.EXPO_PUBLIC_API_URL ?? '';
+  if (!/^https:\/\//.test(url)) {
+    throw new Error(
+      `EXPO_PUBLIC_API_URL no es https (${url || 'vacía'}) en un bundle de producción. ` +
+        'Para publicar una OTA usá `npx eas-cli update --channel <canal> --environment <entorno>` (ver docs/APP_MOVIL.md); ' +
+        'para un release local contra tu PC, ITO_PERMITIR_HTTP=1.',
+    );
+  }
+  if (VARIANT === 'development') {
+    throw new Error('APP_VARIANT=development en un bundle de producción (¿.env.local?). Definí APP_VARIANT en el entorno de EAS (ver docs/APP_MOVIL.md).');
+  }
+}
+
 /** Proyecto EAS para las actualizaciones OTA (expo-updates). No se publica nada desde esta configuración. */
 const PROYECTO_EAS = process.env.EAS_PROJECT_ID ?? '92097bd6-c5a8-43fd-b41e-87e6981b6891';
 
@@ -63,6 +86,13 @@ const config: ExpoConfig = {
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Permisos que agregan librerías pero la app no usa: los archivos se guardan en la caché de la
+    // app, las fotos llegan por el selector del sistema y se comparten con la hoja de compartir.
+    blockedPermissions: [
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+    ],
     softwareKeyboardLayoutMode: 'resize',
   },
   web: {

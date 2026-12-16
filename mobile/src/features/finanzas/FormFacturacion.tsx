@@ -22,7 +22,7 @@ export interface Facturacion {
 export interface CatalogoFacturacion { meses: Record<string, string>; sedes: { id: number; nombre: string }[]; puede_general: boolean; puede_cierre: boolean }
 
 /** Carga o corrección de la facturación de un mes (el período y la sede no se cambian al editar). */
-export function FormFacturacion({ item }: { item?: Facturacion }) {
+export function FormFacturacion({ item, refrescando, onRefrescar }: { item?: Facturacion; refrescando?: boolean; onRefrescar?: () => void }) {
   const cat = useCatalogo<CatalogoFacturacion>('facturacion/catalogo', 1);
   const hoy = new Date();
   const f = useFormulario({
@@ -48,7 +48,7 @@ export function FormFacturacion({ item }: { item?: Facturacion }) {
   const c = cat.data;
 
   return (
-    <Pantalla>
+    <Pantalla refrescando={refrescando || cat.isRefetching} onRefrescar={onRefrescar ? () => { onRefrescar(); void cat.refetch(); } : undefined}>
       <ErrorFormulario mensaje={f.errorGeneral} />
       {!item && (
         <Seccion titulo="Período">

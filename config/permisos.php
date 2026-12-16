@@ -359,5 +359,8 @@ return [
         'mis_liquidaciones' => ['etiqueta' => 'Mis liquidaciones', 'icono' => 'request_quote', 'permisos' => ['@profesor']],
         'liquidaciones' => ['etiqueta' => 'Liquidación docente', 'icono' => 'request_quote', 'permisos' => ['liquidaciones.view']],
         'direccion' => ['etiqueta' => 'Tablero de dirección', 'icono' => 'insights', 'permisos' => ['reportes.direccion']],
+        // App: difusión a grupos y shows a los que está convocado el alumno.
+        'difusion' => ['etiqueta' => 'Difusión', 'icono' => 'campaign', 'permisos' => ['difusion.send']],
+        'mis_shows' => ['etiqueta' => 'Mis shows', 'icono' => 'theater_comedy', 'permisos' => ['@alumno']],
     ],
 ];
