@@ -80,6 +80,9 @@
   "jest": {
     "preset": "jest-expo",
     "testTimeout": 20000,
+    "moduleNameMapper": {
+      "^@/assets/(.*)$": "<rootDir>/assets/$1"
+    },
     "setupFiles": [
       "./jest.setup.ts"
     ],
