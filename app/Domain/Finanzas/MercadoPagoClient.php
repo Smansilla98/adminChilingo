@@ -72,6 +72,9 @@ class MercadoPagoClient
         return $respuesta->successful() ? array_values((array) $respuesta->json('results', [])) : [];
     }
 
+    /** Antigüedad máxima (en segundos) del ts de la firma de un aviso. */
+    public const FIRMA_SEGUNDOS_VIGENCIA = 600;
+
     /**
      * Verifica la firma del aviso (cabecera x-signature) si hay clave configurada.
      * Formato de Mercado Pago: "ts=...,v1=..." firmado sobre "id:{data.id};request-id:{x-request-id};ts:{ts};".
@@ -94,7 +97,16 @@ class MercadoPagoClient
             [$clave, $valor] = array_pad(explode('=', trim($par), 2), 2, null);
             $partes[$clave] = $valor;
         }
-        if (empty($partes['ts']) || empty($partes['v1'])) {
+        if (empty($partes['ts']) || empty($partes['v1']) || ! ctype_digit((string) $partes['ts'])) {
+            return false;
+        }
+        // Un aviso viejo reenviado (replay) no sirve: el ts firmado tiene que ser de los últimos minutos.
+        // Mercado Pago lo manda en segundos; si viniera en milisegundos se convierte.
+        $ts = (int) $partes['ts'];
+        if ($ts > 9_999_999_999) {
+            $ts = intdiv($ts, 1000);
+        }
+        if (abs(now()->getTimestamp() - $ts) > self::FIRMA_SEGUNDOS_VIGENCIA) {
             return false;
         }
         $manifiesto = 'id:'.strtolower($dataId).';'.($requestId ? 'request-id:'.$requestId.';' : '').'ts:'.$partes['ts'].';';
