@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Límites de uso de los flujos públicos (sin cuenta): búsqueda por DNI del formulario
- * de comprobantes, recuperar la clave y preinscripción. Cada uno con su propia clave,
+ * de comprobantes, recuperar la clave, pedido de eliminación de cuenta y preinscripción. Cada uno con su propia clave,
  * para no sumar con el límite general del grupo de rutas.
  */
 final class LimitesAcceso
@@ -35,6 +35,12 @@ final class LimitesAcceso
                 Limit::perHour(10)->by('rec-cuenta:'.$quien),
             ];
         });
+
+        // Pedido público de eliminación de cuenta: genera avisos a administración.
+        RateLimiter::for('eliminar-cuenta', fn (Request $request) => [
+            Limit::perMinute(3)->by('elim-ip:'.$request->ip()),
+            Limit::perDay(10)->by('elim-dia:'.$request->ip()),
+        ]);
 
         RateLimiter::for('preinscripcion', fn (Request $request) => [
             Limit::perMinute(12)->by('pre:'.$request->ip()),

@@ -34,6 +34,37 @@
             @endif
         </div>
     </form>
+
+    <div class="mt-5" style="max-width: 520px" id="eliminar-cuenta">
+        <x-ito.form-section title="Eliminar mi cuenta" icon="bi-person-x">
+            <p class="small text-muted">
+                Se borran tu usuario, tus datos de acceso, las sesiones abiertas y los celulares que reciben avisos. No vas a poder volver a entrar con este usuario.
+                Tu ficha, tus pagos, cuotas y asistencias se conservan porque la escuela tiene que guardarlos.
+                <a href="{{ route('cuenta.eliminar.info') }}">Qué se borra y qué se conserva</a>.
+            </p>
+            @if($ultimoAdmin)
+                <div class="alert alert-warning small mb-0" role="status">Sos la única persona que administra el sistema. Antes de eliminar tu cuenta, dale el rol de administración a otra persona.</div>
+            @else
+                @if($errors->eliminarCuenta->any())
+                    <div class="alert alert-danger small" role="alert">
+                        <ul class="mb-0">@foreach($errors->eliminarCuenta->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                    </div>
+                @endif
+                <form method="POST" action="{{ route('cuenta.eliminar') }}" onsubmit="return confirm('¿Eliminar tu cuenta? No se puede deshacer.');">
+                    @csrf @method('DELETE')
+                    <div class="mb-3">
+                        <label class="form-label" for="eliminar_password">Tu contraseña</label>
+                        <input type="password" class="form-control @if($errors->eliminarCuenta->has('password')) is-invalid @endif" id="eliminar_password" name="password" autocomplete="current-password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="eliminar_confirmacion">Escribí ELIMINAR para confirmar</label>
+                        <input type="text" class="form-control @if($errors->eliminarCuenta->has('confirmacion')) is-invalid @endif" id="eliminar_confirmacion" name="confirmacion" autocomplete="off" autocapitalize="characters" required>
+                    </div>
+                    <button class="btn btn-outline-danger"><i class="bi bi-person-x" aria-hidden="true"></i> Eliminar mi cuenta</button>
+                </form>
+            @endif
+        </x-ito.form-section>
+    </div>
     @if($obligatoria)
         <form id="salir" method="POST" action="{{ route('logout') }}" class="d-none">@csrf</form>
     @endif

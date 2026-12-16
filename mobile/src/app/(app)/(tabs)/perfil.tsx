@@ -102,6 +102,7 @@ export default function Perfil() {
       <Boton titulo="Qué puede cada perfil" icono="badge" variante="secundario" onPress={() => router.push('/roles' as never)} />
       <Boton titulo="Cambiar mi contraseña" icono="key" variante="secundario" onPress={() => router.push('/cambiar-clave' as never)} />
       <Boton titulo="Cerrar sesión" icono="logout" variante="peligro" onPress={confirmarSalida} />
+      <Boton titulo="Eliminar mi cuenta" icono="person-remove" variante="secundario" onPress={() => router.push('/eliminar-cuenta' as never)} />
       {VARIANTE !== 'production' && <Tenue>Entorno: {VARIANTE}</Tenue>}
     </Pantalla>
   );
