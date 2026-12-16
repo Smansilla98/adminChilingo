@@ -167,7 +167,7 @@ class Respaldo
     {
         $conexion = DB::connection();
         $pdo = $conexion->getPdo();
-        $driver = $conexion->getDriverName();
+        $driver = $conexion->getDriverName() === 'mariadb' ? 'mysql' : $conexion->getDriverName();
         $tablas = $this->tablas($driver);
 
         gzwrite($gz, '-- Backup La Chilinga · '.now()->toIso8601String()." · {$driver}\n");
@@ -182,6 +182,12 @@ class Respaldo
 
         $filasTotal = 0;
         try {
+            if ($driver === 'mysql') {
+                // Todas las tablas desde la misma foto: sin esto, un pago que entra a mitad del
+                // volcado puede quedar con el detalle y sin el pago (o al revés).
+                $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+                $pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT');
+            }
             foreach ($tablas as $tabla) {
                 $q = $this->quoteId($tabla, $driver);
                 gzwrite($gz, "DROP TABLE IF EXISTS {$q};\n".$this->createTable($tabla, $driver).";\n");
@@ -207,6 +213,12 @@ class Respaldo
             }
         } finally {
             if ($driver === 'mysql') {
+                // Solo lectura: el COMMIT cierra la foto (también si el volcado falló).
+                try {
+                    $pdo->exec('COMMIT');
+                } catch (Throwable) {
+                    // Si la conexión se cayó, la transacción ya no existe.
+                }
                 $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
             }
         }

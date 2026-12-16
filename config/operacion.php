@@ -18,6 +18,10 @@ return [
         // Carpeta dentro del disco externo y cuántas copias se guardan ahí (una por día).
         'carpeta_externa' => env('RESPALDO_CARPETA_EXTERNA', 'respaldos'),
         'conservar_externo' => (int) env('RESPALDO_EXTERNO_CONSERVAR', 30),
+
+        // En producción, sin copia externa el respaldo termina con error (y no manda el heartbeat).
+        // true = aceptar el riesgo de tener backups solo en el volumen del servidor.
+        'permitir_solo_local' => (bool) env('RESPALDO_PERMITIR_SOLO_LOCAL', false),
     ],
 
     // URLs de monitoreo tipo "heartbeat" (Healthchecks.io, Better Stack, Cronitor...).
