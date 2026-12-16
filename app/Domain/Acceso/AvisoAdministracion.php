@@ -6,7 +6,7 @@ use App\Domain\Notificaciones\NotificacionService;
 use App\Models\User;
 
 /**
- * Avisos internos (y por correo) a los administradores activos: pedidos de recuperar clave,
+ * Avisos internos, push a la app y correo a los administradores activos: pedidos de recuperar clave,
  * autoregistros de menores, DNIs bloqueados por intentos.
  */
 final class AvisoAdministracion
@@ -19,7 +19,7 @@ final class AvisoAdministracion
         $contenido += ['tipo' => 'aviso'];
         $notificaciones = app(NotificacionService::class);
         foreach (self::administradores() as $admin) {
-            $notificaciones->enviar($admin, $clave.':'.$admin->id, $contenido, ['interna', 'mail']);
+            $notificaciones->enviar($admin, $clave.':'.$admin->id, $contenido, ['interna', 'push', 'mail']);
         }
     }
 

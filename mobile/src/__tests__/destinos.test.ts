@@ -11,6 +11,9 @@ it.each([
   ['https://admin.ejemplo/profesor/alumnos/77', '/alumnos/77'],
   ['https://admin.ejemplo/profesor/alumnos/77?pestana=asistencia', '/alumnos/77'],
   ['/profesor/alumnos/5', '/alumnos/5'],
+  // Avisos a administración (recuperar clave): ficha de la persona.
+  ['/personas/31', '/personas/31'],
+  ['https://admin.ejemplo/personas/31', '/personas/31'],
 ])('%s → %s', (enlace, destino) => {
   expect(destinoDe(enlace)).toBe(destino);
 });

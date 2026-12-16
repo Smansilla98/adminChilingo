@@ -108,7 +108,7 @@ export default function Recuperar() {
           )}
 
           <Boton titulo="Volver a entrar" variante="secundario" onPress={() => router.back()} />
-          <Tenue style={{ textAlign: 'center' }}>¿No te llega el código? Pedile a tu profe o a administración una contraseña provisoria.</Tenue>
+          <Tenue style={{ textAlign: 'center' }}>Administración recibe un aviso con tu pedido. Si no te llega el código, te habilitan con una contraseña provisoria que vas a cambiar al entrar.</Tenue>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

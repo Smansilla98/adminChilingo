@@ -12,7 +12,7 @@
         <div class="auth-card auth-card--ito">
             <div class="auth-card-ito__head">
                 <h1 class="auth-card-ito__title">Olvidé mi contraseña</h1>
-                <p class="auth-card-ito__sub">Escribí tu DNI (o tu usuario o tu correo). Te mandamos un código por correo o por WhatsApp para elegir una contraseña nueva.</p>
+                <p class="auth-card-ito__sub">Escribí tu DNI (o tu usuario o tu correo). Administración recibe un aviso con tu pedido y, si tenés correo o WhatsApp cargado, te mandamos un código para elegir una contraseña nueva. Si no te llega, administración te habilita con una contraseña provisoria.</p>
             </div>
             <div class="auth-card-ito__body">
                 @if($errors->any())

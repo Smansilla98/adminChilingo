@@ -15,5 +15,8 @@ export function destinoDe(enlace: unknown): string | undefined {
   // Shows a los que está convocado el alumno y sus préstamos de instrumentos.
   const show = enlace.match(/^app:\/\/mis-shows\/(\d+)$/);
   if (show) return `/shows/mios/${show[1]}`;
+  // Avisos a administración (recuperar clave, autoregistro): ficha de la persona, donde se resetea el acceso.
+  const persona = enlace.match(/^(?:https?:\/\/[^/]+)?\/personas\/(\d+)(?:[/?#]|$)/);
+  if (persona) return `/personas/${persona[1]}`;
   return DESTINOS[enlace];
 }
