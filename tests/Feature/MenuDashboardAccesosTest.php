@@ -32,7 +32,7 @@ class MenuDashboardAccesosTest extends TestCase
         $this->assertStringNotContainsString('Órdenes de compra', $menu, 'lo secundario no debe ocupar el menú lateral');
 
         // El inicio muestra las tarjetas de módulos; cada tarjeta lleva a su página.
-        $this->assertStringContainsString('Módulos', $html);
+        $this->assertStringContainsString('Ir a…', $html);
         $this->assertStringContainsString('Inventario y compras', $html);
         $this->assertStringContainsString(route('modulos.show', 'inventario'), $html);
         $this->assertStringNotContainsString('offcanvas', $html, 'sin paneles superpuestos');

@@ -101,9 +101,19 @@
 .side-link:hover,
 .side-link:hover > .bi { color: var(--calmo-texto); }
 .side-link > .bi { color: var(--calmo-texto-3); }
-.side-link.active { font-weight: 600; }
-.side-link.active > .bi { color: var(--accent); }
-.side-link.active::before { display: none; }
+/* Activo: fondo tintado + barra lateral con el acento del tema (no hardcode) y texto en el tono fuerte (AA). */
+.side-link.active { font-weight: 600; color: var(--accent-strong); background: var(--sb-active-bg); }
+.side-link.active:hover { color: var(--accent-strong); }
+.side-link.active > .bi { color: var(--accent-strong); }
+.side-link.active::before {
+  display: block;
+  left: -10px;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
 .side-link-badge { background: var(--accent-soft); color: var(--accent-strong); }
 .nav-group-btn {
   color: var(--calmo-texto-3);

@@ -38,9 +38,9 @@ class InterfazWebTest extends TestCase
         $this->assertTrue($rutas->contains('pagos.index'));
         $this->assertFalse($rutas->contains('alumnos.index'));
         $this->assertFalse($rutas->contains('usuarios.index'));
-        $this->assertSame(['Administración', 'Pagos'], collect($nav['migas'])->pluck('label')->all());
+        $this->assertSame(['Cobranza', 'Pagos'], collect($nav['migas'])->pluck('label')->all());
 
-        $grupo = collect($nav['grupos'])->firstWhere('clave', 'finanzas');
+        $grupo = collect($nav['grupos'])->firstWhere('clave', 'cobranza');
         $this->assertTrue($grupo['abierto']);
         $this->assertTrue(collect($grupo['links'])->firstWhere('route', 'pagos.index')['active']);
     }
@@ -48,7 +48,7 @@ class InterfazWebTest extends TestCase
     public function test_el_admin_ve_todos_los_grupos_y_el_docente_su_espacio(): void
     {
         $grupos = collect($this->menu($this->admin(), 'dashboard')['grupos'])->pluck('clave');
-        foreach (['personas', 'escuela', 'actividades', 'finanzas', 'inventario', 'contenido', 'config'] as $clave) {
+        foreach (['personas', 'escuela', 'cobranza', 'actividades', 'finanzas', 'inventario', 'contenido', 'config'] as $clave) {
             $this->assertTrue($grupos->contains($clave), "Falta el grupo {$clave}");
         }
 

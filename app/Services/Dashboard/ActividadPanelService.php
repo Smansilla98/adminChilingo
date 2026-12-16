@@ -8,6 +8,7 @@ use App\Models\ComprobanteCuotaAlumno;
 use App\Models\Evento;
 use App\Models\Sede;
 use App\Services\AmbitoSedeService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -29,6 +30,7 @@ class ActividadPanelService
 
         $comprobantesPendientesCount = 0;
         $comprobantesPendientesList = collect();
+        $comprobantePendienteMasViejo = null;
         if (Schema::hasTable('comprobantes_cuota_alumnos')) {
             $compQ = ComprobanteCuotaAlumno::query()->where('estado', 'pendiente');
             if ($filtroSedes !== null) {
@@ -40,6 +42,9 @@ class ActividadPanelService
                 ->latest()
                 ->limit(5)
                 ->get();
+            // Para la pizarra del inicio: cuánto hace que espera el más viejo (un MIN, sin traer filas).
+            $masViejo = $comprobantesPendientesCount > 0 ? (clone $compQ)->min('created_at') : null;
+            $comprobantePendienteMasViejo = $masViejo !== null ? Carbon::parse($masViejo) : null;
         }
 
         $bloquesCupoQ = Bloque::query()
@@ -77,6 +82,7 @@ class ActividadPanelService
             'proximosEventosCount',
             'comprobantesPendientesCount',
             'comprobantesPendientesList',
+            'comprobantePendienteMasViejo',
             'bloquesCupo',
             'alumnosPorSedeChart'
         );

@@ -86,6 +86,7 @@ class DashboardAdminService
         $proximosEventosCount = $a['proximosEventosCount'];
         $comprobantesPendientesCount = $a['comprobantesPendientesCount'];
         $comprobantesPendientesList = $a['comprobantesPendientesList'];
+        $comprobantePendienteMasViejo = $a['comprobantePendienteMasViejo'];
         $bloquesCupo = $a['bloquesCupo'];
         $alumnosPorSedeChart = $a['alumnosPorSedeChart'];
 
@@ -96,7 +97,10 @@ class DashboardAdminService
             $atencionHoy->push([
                 'href' => route('comprobantes-cuota-alumnos.index', ['estado' => 'pendiente']),
                 'title' => $comprobantesPendientesCount.' comprobantes sin revisar',
-                'hint' => 'Cobranza de hoy',
+                'hint' => $comprobantePendienteMasViejo !== null
+                    ? 'El más viejo llegó '.$comprobantePendienteMasViejo->locale('es')->diffForHumans()
+                    : 'Cobranza de hoy',
+                'tipo' => 'comprobantes',
             ]);
         }
         if ($cuotasPendientes > 0) {
@@ -104,6 +108,7 @@ class DashboardAdminService
                 'href' => route('cuotas.index'),
                 'title' => $cuotasPendientes.' cuotas del mes aún abiertas',
                 'hint' => 'Finanzas',
+                'tipo' => 'cuotas',
             ]);
         }
         $evHoy = $proximosEventos->first();
@@ -112,12 +117,14 @@ class DashboardAdminService
                 'href' => route('eventos.index'),
                 'title' => 'Hoy: '.$evHoy->titulo,
                 'hint' => 'Agenda',
+                'tipo' => 'evento',
             ]);
         } elseif ($evHoy !== null && $proximosEventosCount > 0) {
             $atencionHoy->push([
                 'href' => route('eventos.index'),
                 'title' => 'Próximo: '.$evHoy->titulo,
                 'hint' => $evHoy->fecha->locale('es')->translatedFormat('d M'),
+                'tipo' => 'evento',
             ]);
         }
 
@@ -141,6 +148,7 @@ class DashboardAdminService
             'proximosEventosCount',
             'comprobantesPendientesCount',
             'comprobantesPendientesList',
+            'comprobantePendienteMasViejo',
             'bloquesCupo',
             'chartLabels',
             'chartIngresos',
@@ -198,6 +206,7 @@ class DashboardAdminService
             'proximosEventosCount' => 0,
             'comprobantesPendientesCount' => 0,
             'comprobantesPendientesList' => collect(),
+            'comprobantePendienteMasViejo' => null,
             'bloquesCupo' => collect(),
             'chartLabels' => [],
             'chartIngresos' => [],
