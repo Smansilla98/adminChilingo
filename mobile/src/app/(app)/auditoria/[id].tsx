@@ -17,7 +17,7 @@ export default function DetalleAuditoria() {
   const r = q.data;
 
   return (
-    <Pantalla>
+    <Pantalla refrescando={q.isRefetching} onRefrescar={() => void q.refetch()}>
       <Stack.Screen options={{ title: `Registro #${r.id}` }} />
       <Titulo>{r.accion_nombre} · {r.entidad}</Titulo>
       <Chip texto={r.accion_nombre} color={COLOR_ACCION[r.accion] ?? C.tenue} />
