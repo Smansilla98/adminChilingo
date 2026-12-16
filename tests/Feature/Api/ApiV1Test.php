@@ -87,6 +87,27 @@ class ApiV1Test extends TestCase
         $this->assertNotContains('pagos.create', $r->json('permisos'));
     }
 
+    public function test_me_habilita_difusion_al_coordinador_y_mis_shows_al_alumno(): void
+    {
+        $sede = $this->sede('Palomar');
+
+        $coordinador = $this->usuario('Coordi');
+        $this->rolDocenteEnSede($coordinador->persona, $sede, 'coordinador');
+        Sanctum::actingAs($coordinador->fresh());
+        $modulos = collect($this->getJson('/api/v1/me')->assertOk()->json('modulos'))->keyBy('clave');
+        $this->assertTrue($modulos->has('difusion'));
+        $this->assertSame('Difusión', $modulos['difusion']['etiqueta']);
+        $this->assertFalse($modulos->has('mis_shows'));
+
+        $alumno = $this->usuario('Alumna');
+        $this->inscribirAlumno($alumno->persona, $this->bloque($sede));
+        Sanctum::actingAs($alumno->fresh());
+        $modulos = collect($this->getJson('/api/v1/me')->assertOk()->json('modulos'))->keyBy('clave');
+        $this->assertTrue($modulos->has('mis_shows'));
+        $this->assertSame('Mis shows', $modulos['mis_shows']['etiqueta']);
+        $this->assertFalse($modulos->has('difusion'));
+    }
+
     public function test_inicio_muestra_tarjetas_por_funcion_y_prioriza_contexto(): void
     {
         $sede = $this->sede('Palomar');
