@@ -72,7 +72,7 @@ class Navegacion
         $profesorLinks = [
             self::link('dashboard', 'Hoy en clase', 'bi-house', 'dashboard'),
             $mod('profesor.asistencia') ? self::link('profesor.asistencias.create', 'Asistencia de hoy', 'bi-check2-square', 'profesor.asistencias.create') : null,
-            $mod('profesor.mis_bloques') ? self::link('profesor.bloques', 'Mis bloques', 'bi-collection', 'profesor.bloques*') : null,
+            $mod('profesor.mis_bloques') ? self::link('profesor.bloques', 'Mis bloques', 'bi-collection-play', 'profesor.bloques*') : null,
             $mod('profesor.asistencia') ? self::link('profesor.asistencias.matrix', 'Planilla del mes', 'bi-grid-3x3', 'profesor.asistencias.matrix*') : null,
             $mod('profesor.mis_alumnos') ? self::link('profesor.alumnos', 'Mis alumnos', 'bi-people', 'profesor.alumnos*') : null,
             $u->can('seguimiento.view') ? self::link('progreso.index', 'Progreso por toque', 'bi-graph-up-arrow', 'progreso.*') : null,
@@ -154,7 +154,7 @@ class Navegacion
             }
             $grupos[] = self::grupo('finanzas', 'Administración', [
                 $mod('admin.cuotas') ? self::link('cuotas.index', 'Cuotas', 'bi-cash-stack', 'cuotas.*') : null,
-                $mod('admin.pagos') ? self::link('pagos.index', 'Pagos', 'bi-receipt', 'pagos.*') : null,
+                $mod('admin.pagos') ? self::link('pagos.index', 'Pagos', 'bi-credit-card-2-front', 'pagos.*') : null,
                 $mod('morosos') ? self::link('morosos.index', 'Morosos', 'bi-exclamation-triangle', 'morosos.*') : null,
                 $mod('cuotas_lote') ? self::link('cuotas.lote.create', 'Cuotas por lote', 'bi-calendar-range', 'cuotas.lote.*') : null,
                 $mod('comprobantes') ? self::link('comprobantes-cuota-alumnos.index', 'Comprobantes', 'bi-upload', 'comprobantes-cuota-alumnos.*') : null,
