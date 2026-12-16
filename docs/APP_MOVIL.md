@@ -104,6 +104,33 @@ npx eas-cli submit --profile production
 La cuenta de Apple Developer (USD 99/año) y la de Google Play (USD 25 una vez) son necesarias
 para publicar; ninguna de estas acciones se ejecuta automáticamente.
 
+## Actualizaciones OTA (`eas update`)
+
+`eas update` **no** usa el `env` de los perfiles de `eas.json`: arma el bundle con las variables
+de la PC (incluido `.env.local`) salvo que se le pase un entorno de EAS. Correlo siempre con
+`--environment`:
+
+```bash
+npx eas-cli update --channel production --environment production --message "..."
+npx eas-cli update --channel preview --environment production --message "..."
+npx eas-cli update --channel staging --environment preview --message "..."   # el entorno donde esté la URL de staging
+```
+
+Para eso el entorno de EAS tiene que tener cargadas `EXPO_PUBLIC_API_URL` (https) y
+`APP_VARIANT` (una sola vez; verificar con `npx eas-cli env:list --environment production`):
+
+```bash
+npx eas-cli env:create --environment production --name EXPO_PUBLIC_API_URL --value https://admin-chilingo.up.railway.app/api/v1 --visibility plaintext
+npx eas-cli env:create --environment production --name APP_VARIANT --value production --visibility plaintext
+```
+
+Protección: en todo bundle de producción (`expo export`, que es lo que corre `eas update`, o el
+bundle embebido de un build release) `app.config.ts` corta si `EXPO_PUBLIC_API_URL` no es
+`https://…` o si `APP_VARIANT` es `development`. Así una OTA lanzada sin `--environment` desde
+una PC con la IP local (`192.168.x`, `10.0.2.2`) falla en vez de dejar a todos los teléfonos
+sin servidor. El desarrollo (`npm start`) no pasa por ese control; `npm run export` (solo para
+validar que compila, no publica) y un release local contra la PC usan `ITO_PERMITIR_HTTP=1`.
+
 ## Verificado en este repositorio
 
 - `tsc --noEmit` y `expo lint` sin errores.
