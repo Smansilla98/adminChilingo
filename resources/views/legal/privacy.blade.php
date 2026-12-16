@@ -83,6 +83,15 @@
             @endif.
         </p>
 
+        <h2>Eliminación de la cuenta</h2>
+        <p>
+            Podés eliminar tu cuenta desde la app (Perfil → Eliminar mi cuenta) o desde la web (Mi contraseña).
+            Se borran el usuario, los datos de acceso, las sesiones y los celulares registrados para notificaciones.
+            Los registros contables (pagos, cuotas, comprobantes) y el legajo escolar (ficha, asistencias) se conservan
+            durante los plazos legales, sin la cuenta de acceso. Detalles y formulario para quien no puede entrar:
+            <a href="{{ route('cuenta.eliminar.info') }}">{{ route('cuenta.eliminar.info') }}</a>.
+        </p>
+
         <h2>Cambios en esta política</h2>
         <p>
             Podemos actualizar esta política cuando cambien el servicio o los requisitos

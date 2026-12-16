@@ -13,7 +13,11 @@ class MiClaveController extends Controller
 {
     public function edit(Request $request): View
     {
-        return view('auth.mi-clave', ['obligatoria' => (bool) $request->user()->debe_cambiar_clave]);
+        return view('auth.mi-clave', [
+            'obligatoria' => (bool) $request->user()->debe_cambiar_clave,
+            // La sección «Eliminar mi cuenta» no se ofrece a quien es el único administrador.
+            'ultimoAdmin' => app(\App\Domain\Acceso\EliminacionCuentaService::class)->esUltimoAdministrador($request->user()),
+        ]);
     }
 
     public function update(Request $request, AccesoAlumnoService $acceso): RedirectResponse

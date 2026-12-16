@@ -101,6 +101,15 @@ Route::view('/privacidad', 'legal.privacy')
     ->middleware('throttle:60,1')
     ->name('privacy');
 
+// Eliminar la cuenta: página pública para la ficha de Google Play (cómo hacerlo, qué se borra y qué se conserva)
+// y pedido a administración para quien no puede entrar.
+Route::get('/eliminar-cuenta', [\App\Http\Controllers\EliminarCuentaController::class, 'info'])
+    ->middleware('throttle:60,1')
+    ->name('cuenta.eliminar.info');
+Route::post('/eliminar-cuenta', [\App\Http\Controllers\EliminarCuentaController::class, 'solicitar'])
+    ->middleware('throttle:eliminar-cuenta')
+    ->name('cuenta.eliminar.solicitud');
+
 // Biblioteca pública (sin login)
 Route::prefix('biblioteca')->middleware('throttle:60,1')->group(function () {
     Route::get('/', [BibliotecaPublicController::class, 'index'])->name('biblioteca.index');
@@ -234,6 +243,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/modulos/{clave}', [\App\Http\Controllers\Modulos\ModuloController::class, 'show'])->where('clave', '[a-z_-]+')->name('modulos.show');
     Route::get('/mi-clave', [\App\Http\Controllers\MiClaveController::class, 'edit'])->name('mi-clave.edit');
     Route::put('/mi-clave', [\App\Http\Controllers\MiClaveController::class, 'update'])->middleware('throttle:10,1')->name('mi-clave.update');
+    Route::delete('/mi-cuenta', [\App\Http\Controllers\EliminarCuentaController::class, 'destroy'])->middleware('throttle:6,1')->name('cuenta.eliminar');
     Route::get('/estado-sistema', EstadoSistemaController::class)->name('estado-sistema');
     Route::middleware('permiso:notificaciones.send')->prefix('configuracion/avisos')->name('configuracion.avisos.')->group(function () {
         Route::get('/', [\App\Http\Controllers\ConfigAvisosController::class, 'edit'])->name('edit');

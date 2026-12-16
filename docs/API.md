@@ -22,6 +22,15 @@ Luego: `Authorization: Bearer <token>`.
 |----------|-|
 | `POST /auth/refresh` | Emite un token nuevo y revoca el usado. La app lo llama cuando faltan < 7 días |
 | `POST /auth/logout` | Revoca el token (y opcionalmente `push_token` del dispositivo) |
+| `DELETE /auth/cuenta` | Elimina la cuenta propia. Body `{password, confirmacion?}` (`confirmacion`, si se manda, tiene que ser `ELIMINAR`). 422 si la contraseña no es correcta o si es el último administrador activo (`errors.cuenta`). Ver abajo |
+
+**Eliminar la cuenta** (requisito de Google Play; página pública: `/eliminar-cuenta`). La fila de
+`users` no se borra: queda `activo=false` y anonimizada (`eliminado-{id}`, `eliminado-{id}@invalid`,
+nombre «Cuenta eliminada», sin teléfono ni `persona_id`), con los tokens, sesiones web, «recordarme»,
+dispositivos push, notificaciones internas y códigos de recuperación borrados, y desvinculada de
+`alumnos.user_id` y `profesores.user_id`. Se conservan la ficha de la persona/alumno, pagos,
+cuotas, comprobantes, becas, asistencias y auditoría (retención contable y legajo escolar).
+Auditoría `acceso.cuenta_eliminada` y aviso a administración. La persona puede volver a registrarse.
 
 - Cuenta desactivada → login 422 y cualquier token existente 403 (y se revoca).
 - Token vencido o revocado → 401 (la app vuelve al login).

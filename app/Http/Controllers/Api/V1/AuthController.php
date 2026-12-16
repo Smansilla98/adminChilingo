@@ -122,6 +122,18 @@ class AuthController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /**
+     * El usuario elimina su propia cuenta (pide la contraseña). Se conservan la ficha y los registros
+     * contables y escolares; la cuenta queda desactivada, anonimizada y sin sesiones. Ver EliminacionCuentaService.
+     */
+    public function eliminarCuenta(Request $request, \App\Domain\Acceso\EliminacionCuentaService $eliminacion): JsonResponse
+    {
+        $datos = $request->validate(\App\Domain\Acceso\EliminacionCuentaService::reglas(), \App\Domain\Acceso\EliminacionCuentaService::mensajes());
+        $eliminacion->eliminar($request->user(), $datos['password'], $datos['confirmacion'] ?? null, 'api');
+
+        return response()->json(['ok' => true, 'mensaje' => 'Tu cuenta fue eliminada.']);
+    }
+
     /** @return array{token: string, tipo: string, expira: ?string} */
     private function emitir(User $user, string $nombre): array
     {

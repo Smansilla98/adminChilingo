@@ -13,9 +13,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureClaveCambiada
 {
-    private const WEB_PERMITIDAS = ['mi-clave.edit', 'mi-clave.update', 'logout'];
+    private const WEB_PERMITIDAS = ['mi-clave.edit', 'mi-clave.update', 'logout', 'cuenta.eliminar'];
 
-    private const API_PERMITIDAS = ['api.v1.me', 'api.v1.auth.clave', 'api.v1.auth.logout', 'api.v1.auth.refresh', 'api.v1.dispositivos.store', 'api.v1.dispositivos.destroy'];
+    private const API_PERMITIDAS = ['api.v1.me', 'api.v1.auth.clave', 'api.v1.auth.logout', 'api.v1.auth.refresh', 'api.v1.auth.cuenta.destroy', 'api.v1.dispositivos.store', 'api.v1.dispositivos.destroy'];
 
     public function handle(Request $request, Closure $next): Response
     {

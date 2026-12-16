@@ -65,6 +65,8 @@ Route::middleware(['auth:sanctum', 'activo', 'clave', 'throttle:api'])->group(fu
     Route::post('auth/refresh', [AuthController::class, 'refresh'])->name('auth.refresh');
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
     Route::post('auth/clave', [AuthController::class, 'cambiarClave'])->middleware('throttle:10,1')->name('auth.clave');
+    // Eliminar la propia cuenta (requisito de Google Play). Pide la contraseña actual.
+    Route::delete('auth/cuenta', [AuthController::class, 'eliminarCuenta'])->middleware('throttle:6,1')->name('auth.cuenta.destroy');
 
     Route::get('me', MeController::class)->name('me');
     Route::get('inicio', InicioController::class)->name('inicio');
