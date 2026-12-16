@@ -80,7 +80,10 @@
             <div class="mb-3">
                 <label class="form-label" for="archivo">Archivo</label>
                 <input type="file" name="archivo" id="archivo" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.m4v,.webm,.mov,.mp3,.wav,.ogg,.m4a,.pdf,image/png,image/jpeg,image/webp,video/mp4,video/webm,audio/*,application/pdf">
-                <div class="form-text">PNG, JPG, video MP4/WebM/MOV, audio o PDF · máx. 100 MB. Si el video pesa más, pegá un enlace abajo.</div>
+                <div class="form-text">PNG, JPG, video MP4/WebM/MOV, audio o PDF · máx. {{ $maxMb ?? 100 }} MB. Si el video pesa más, pegá un enlace abajo.</div>
+                @if(!empty($anonimo))
+                    <div class="form-text">Como no entraste con tu cuenta, revisamos tu aporte antes de publicarlo.</div>
+                @endif
                 <div id="archivo-feedback" class="form-text text-danger d-none"></div>
             </div>
             <div class="mb-3">
@@ -132,7 +135,8 @@
         });
     }
 
-    const MAX_BYTES = 100 * 1024 * 1024;
+    const MAX_MB = {{ (int) ($maxMb ?? 100) }};
+    const MAX_BYTES = MAX_MB * 1024 * 1024;
     const archivo = document.getElementById('archivo');
     const feedback = document.getElementById('archivo-feedback');
     const form = document.querySelector('.biblio-form');

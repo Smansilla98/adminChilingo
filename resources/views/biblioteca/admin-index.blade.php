@@ -9,7 +9,7 @@
         <div>
             <p class="hub-eyebrow">Contenido público</p>
             <h1 class="ito-page-title">Moderar biblioteca</h1>
-            <p class="ito-page-sub">Ocultá o eliminá aportes. La exploración pública está en /biblioteca</p>
+            <p class="ito-page-sub">Aprobá, ocultá o eliminá aportes. Lo que suben los visitantes sin cuenta queda en revisión hasta que lo apruebes. La exploración pública está en /biblioteca</p>
         </div>
         <div class="ito-page-actions">
             <a href="{{ route('biblioteca.index') }}" class="btn btn-secondary btn-sm" target="_blank" rel="noopener">Ver pública</a>
@@ -20,6 +20,13 @@
     @if(!empty($sinTabla))
         <div class="alert alert-warning">Falta migrar las tablas de la biblioteca.</div>
     @else
+        @if(($pendientes ?? 0) > 0)
+            <div class="alert alert-info d-flex justify-content-between align-items-center">
+                <span>{{ $pendientes }} {{ $pendientes === 1 ? 'aporte espera' : 'aportes esperan' }} revisión antes de publicarse.</span>
+                <a href="{{ route('biblioteca.admin.index', ['estado' => 'pendiente']) }}" class="btn btn-sm btn-primary">Ver pendientes</a>
+            </div>
+        @endif
+
         <form method="GET" class="ito-toolbar-filters d-flex flex-wrap gap-2 align-items-end mb-3">
             <div class="ito-field">
                 <label>Buscar</label>
@@ -29,8 +36,9 @@
                 <label>Estado</label>
                 <select name="estado" class="form-select form-select-sm">
                     <option value="">Todos</option>
-                    <option value="publicado" @selected($estado === 'publicado')>Publicado</option>
-                    <option value="oculto" @selected($estado === 'oculto')>Oculto</option>
+                    @foreach(\App\Models\BibliotecaItem::ESTADOS as $clave => $etiqueta)
+                        <option value="{{ $clave }}" @selected($estado === $clave)>{{ $etiqueta }}</option>
+                    @endforeach
                 </select>
             </div>
             <button type="submit" class="btn btn-sm btn-secondary">Filtrar</button>
@@ -78,8 +86,8 @@
                                     @endforelse
                                 </td>
                                 <td>
-                                    <span class="badge {{ $item->estado === 'publicado' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-muted' }}">
-                                        {{ $item->estado }}
+                                    <span class="badge {{ match($item->estado) { 'publicado' => 'bg-success-subtle text-success', 'pendiente' => 'bg-warning-subtle text-warning-emphasis', default => 'bg-secondary-subtle text-muted' } }}">
+                                        {{ \App\Models\BibliotecaItem::ESTADOS[$item->estado] ?? $item->estado }}
                                     </span>
                                 </td>
                                 <td class="ito-mono small">{{ $item->created_at?->format('d/m/Y H:i') }}</td>
@@ -89,7 +97,7 @@
                                     @endif
                                     <form action="{{ route('biblioteca.admin.toggle', $item) }}" method="POST" class="d-inline">
                                         @csrf
-                                        <button class="btn btn-sm btn-secondary">{{ $item->estado === 'publicado' ? 'Ocultar' : 'Publicar' }}</button>
+                                        <button class="btn btn-sm {{ $item->estado === 'pendiente' ? 'btn-primary' : 'btn-secondary' }}">{{ match($item->estado) { 'publicado' => 'Ocultar', 'pendiente' => 'Aprobar', default => 'Publicar' } }}</button>
                                     </form>
                                     <form action="{{ route('biblioteca.admin.destroy', $item) }}" method="POST" class="d-inline" data-confirm="¿Eliminar este material?">
                                         @csrf

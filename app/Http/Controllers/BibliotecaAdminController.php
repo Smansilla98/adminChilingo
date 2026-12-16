@@ -19,13 +19,17 @@ class BibliotecaAdminController extends Controller
                 'sinTabla' => true,
                 'q' => '',
                 'estado' => '',
+                'pendientes' => 0,
             ]);
         }
 
         $q = trim((string) $request->query('q', ''));
         $estado = trim((string) $request->query('estado', ''));
 
-        $query = BibliotecaItem::query()->with(['tags', 'toque'])->latest();
+        // Los aportes en revisión van primero.
+        $query = BibliotecaItem::query()->with(['tags', 'toque'])
+            ->orderByRaw('CASE WHEN estado = ? THEN 0 ELSE 1 END', [BibliotecaItem::PENDIENTE])
+            ->latest();
         if ($q !== '') {
             $query->where(function ($w) use ($q) {
                 $w->where('titulo', 'like', '%'.$q.'%')
@@ -33,13 +37,14 @@ class BibliotecaAdminController extends Controller
                     ->orWhereHas('toque', fn ($t) => $t->where('nombre', 'like', '%'.$q.'%'));
             });
         }
-        if (in_array($estado, ['publicado', 'oculto'], true)) {
+        if (array_key_exists($estado, BibliotecaItem::ESTADOS)) {
             $query->where('estado', $estado);
         }
 
         $items = $query->paginate(30)->withQueryString();
+        $pendientes = BibliotecaItem::query()->where('estado', BibliotecaItem::PENDIENTE)->count();
 
-        return view('biblioteca.admin-index', compact('items', 'q', 'estado') + ['sinTabla' => false]);
+        return view('biblioteca.admin-index', compact('items', 'q', 'estado', 'pendientes') + ['sinTabla' => false]);
     }
 
     public function toggle(BibliotecaItem $bibliotecaItem)
@@ -47,7 +52,7 @@ class BibliotecaAdminController extends Controller
         $this->authorizeAdmin();
         app(BibliotecaService::class)->alternarVisibilidad($bibliotecaItem);
 
-        return back()->with('success', 'Estado actualizado: '.$bibliotecaItem->estado);
+        return back()->with('success', 'Estado actualizado: '.(BibliotecaItem::ESTADOS[$bibliotecaItem->estado] ?? $bibliotecaItem->estado));
     }
 
     public function destroy(BibliotecaItem $bibliotecaItem)
