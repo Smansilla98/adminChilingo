@@ -163,7 +163,7 @@ class VillaGesellController extends Controller
 
         return response()->json(['data' => $dias->map(fn (VillaGesellDia $d) => [
             'id' => $d->id,
-            'fecha' => $d->fecha?->toDateString(),
+            'fecha' => $d->fecha->toDateString(),
             'notas' => $d->notas,
             'tocadas' => $d->tocadas->map(fn (VillaGesellTocada $t) => $this->presentador->tocada($t))->values(),
         ])->values()]);

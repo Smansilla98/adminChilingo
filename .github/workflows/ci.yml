@@ -20,6 +20,8 @@ jobs:
           php-version: '8.3'
           extensions: mbstring, pdo, pdo_sqlite, pdo_mysql, bcmath, intl, zip, gd
           coverage: none
+          # composer audit --ignore-severity necesita Composer >= 2.9 (igual que la imagen de Railway).
+          tools: composer:v2
 
       - name: Cache de dependencias Composer
         uses: actions/cache@v4
@@ -31,22 +33,32 @@ jobs:
       - name: Instalar dependencias
         run: composer install --prefer-dist --no-interaction --no-progress
 
-      - name: Auditoría de dependencias PHP
-        run: composer audit --locked
+      # Bloqueante: advisories high/critical en dependencias de producción (lo que corre en Railway).
+      # Los abandonados se informan pero no cortan el build.
+      - name: Auditoría de dependencias PHP (producción, high/critical)
+        run: composer audit --locked --no-dev --abandoned=report --ignore-severity=low --ignore-severity=medium
+
+      # Informativa: todo (dev incluido, cualquier severidad). Si falla queda en amarillo para
+      # actualizar en el próximo ciclo de dependencias, sin frenar un hotfix.
+      - name: Auditoría de dependencias PHP (completa, informativa)
+        continue-on-error: true
+        run: composer audit --locked --abandoned=report
 
       - name: Preparar entorno
         run: |
           cp .env.example .env
           php artisan key:generate
 
+      # Misma versión que la etapa de assets del Dockerfile (node:20.20 → npm 10.8.2): los
+      # lockfiles tienen que pasar `npm ci` con el npm de Railway.
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '20.20'
 
       - name: Compilar assets del frontend (Vite)
         run: |
-          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run build
 
       - name: Typecheck del editor Diseño (OpenDesign)
@@ -62,7 +74,9 @@ jobs:
         run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
       - name: Auditoría de dependencias JS (producción)
-        run: npm audit --omit=dev --audit-level=high
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm --prefix resources/opendesign audit --omit=dev --audit-level=high
 
       - name: Skip-link en layouts (a11y)
         run: |
@@ -125,7 +139,7 @@ jobs:
       - name: Setup Node (assets para las vistas)
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '20.20'
 
       - name: Compilar assets (Vite)
         run: |

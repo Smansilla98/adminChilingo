@@ -53,8 +53,10 @@ Mientras no exista el servicio `scheduler`, el web levanta `php artisan schedule
 
 ### Colas
 
-`QUEUE_CONNECTION=database`. Las notificaciones actuales son síncronas (no requieren worker).
-Si en el futuro se encolan, crear el servicio `worker` (`railway.worker.toml`, ver DEPLOY_RAILWAY.md).
+`QUEUE_CONNECTION=database`. Las notificaciones son síncronas, pero la transcripción de audio
+(`TranscribirAudio`) se encola: con `TRANSCRIPTOR_URL` definida el servicio `worker` es obligatorio
+(`railway.worker.toml`, ver DEPLOY_RAILWAY.md §7). `chilinga:diagnose` avisa si hay trabajos esperando
+más de 10 minutos.
 
 ### API y app
 

@@ -84,6 +84,8 @@ class CierreMesService
             ->join('cuotas', 'cuotas.id', '=', 'pago_detalles.cuota_id')
             ->whereNull('pagos.anulado_at')
             ->whereBetween('pagos.fecha_pago', [$inicio->toDateString(), $fin->toDateString()])
+            // Filas planas (stdClass) y no modelos: son columnas de dos tablas con alias, no un PagoDetalle.
+            ->toBase()
             ->get(['pago_detalles.monto', 'cuotas.año as anio', 'cuotas.mes as mes', 'cuotas.monto as cuota_monto']);
 
         $cobradoMes = $cobradoArrastre = $cobradoAdelantado = $recargo = 0.0;

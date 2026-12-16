@@ -207,6 +207,8 @@ class ArchivoConsultas
     /**
      * Fotos que una cuenta puede ver en el backoffice: todo con alcance global; con
      * alcance de sede, las de sus sedes y las que cargó.
+     *
+     * @return Builder<ArchivoFoto>
      */
     public function gestionables(User $user): Builder
     {
@@ -253,6 +255,7 @@ class ArchivoConsultas
     /**
      * Totales, calidad de los datos, moderación, décadas y recientes del tablero de gestión.
      *
+     * @param  Builder<ArchivoFoto>  $fotos
      * @return array<string, mixed>
      */
     public function tableroDatos(Builder $fotos): array

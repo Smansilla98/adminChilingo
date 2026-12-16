@@ -200,10 +200,9 @@ class CalendarioService
                             continue;
                         }
                         $dayStr = $cursor->format('Y-m-d');
-                        $t0 = $horario->hora_inicio;
-                        $t1 = $horario->hora_fin;
-                        $startT = $t0 instanceof Carbon ? $t0->format('H:i:s') : Carbon::parse($t0)->format('H:i:s');
-                        $endT = $t1 instanceof Carbon ? $t1->format('H:i:s') : Carbon::parse($t1)->format('H:i:s');
+                        // Cast datetime sobre columnas time NOT NULL: siempre llegan como Carbon.
+                        $startT = $horario->hora_inicio->format('H:i:s');
+                        $endT = $horario->hora_fin->format('H:i:s');
                         $out[] = [
                             'id' => 't-'.$bloque->id.'-'.$horario->id.'-'.$dayStr,
                             'title' => 'Taller: '.$bloque->nombre,

@@ -152,6 +152,10 @@ class ArchivoFoto extends Model
         return $this->hasMany(ArchivoRevision::class, 'archivo_foto_id')->latest('id');
     }
 
+    /**
+     * @param  Builder<self>  $q
+     * @return Builder<self>
+     */
     public function scopePublicadas(Builder $q): Builder
     {
         return $q->where('estado', 'publicada');

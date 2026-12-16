@@ -40,7 +40,7 @@ final class CloudApiClient
         if ($parametros !== []) {
             $template['components'] = [[
                 'type' => 'body',
-                'parameters' => array_map(fn (string $v) => ['type' => 'text', 'text' => $v], array_values($parametros)),
+                'parameters' => array_map(fn (string $v) => ['type' => 'text', 'text' => $v], $parametros),
             ]];
         }
 

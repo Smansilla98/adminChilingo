@@ -3,9 +3,10 @@ node_modules
 vendor
 .git
 .gitignore
+# Secretos: ningún .env entra a la imagen (Railway inyecta las variables). Incluye
+# .env.example: ni el Dockerfile ni start.sh lo usan.
 .env
-.env.backup
-.env.production
+.env.*
 .phpunit.result.cache
 storage/logs/*
 storage/framework/cache/*
