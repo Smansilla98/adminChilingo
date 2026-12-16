@@ -119,7 +119,7 @@ final class RecuperacionClaveService
         DB::transaction(function () use ($user, $recuperacion, $nueva) {
             $recuperacion->forceFill(['usado_at' => now()])->save();
             $user->forceFill(['password' => Hash::make($nueva), 'debe_cambiar_clave' => false])->save();
-            $user->tokens()->delete();
+            app(UsuarioService::class)->cerrarSesiones($user);
             $this->dispositivos->limpiarHuerfanos($user);
         });
 

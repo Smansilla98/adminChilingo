@@ -127,6 +127,7 @@ class ProfesorService
                 $ficha['user_id'] = $datos['user_id'] ?? $profesor->user_id;
                 if ($profesor->user && filled($datos['login_password'] ?? null)) {
                     $profesor->user->forceFill(['password' => Hash::make($datos['login_password'])])->save();
+                    app(\App\Domain\Acceso\UsuarioService::class)->cerrarSesiones($profesor->user);
                 }
             }
 

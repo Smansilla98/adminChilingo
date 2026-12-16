@@ -83,9 +83,10 @@ class AccesoAlumnoService
 
     /**
      * El propio usuario cambia su contraseña (obligatorio si tenía una provisoria).
-     * Cierra las demás sesiones y tokens: quien tuviera la provisoria queda afuera.
+     * Cierra las demás sesiones web, el «recordarme» y los tokens: quien tuviera la provisoria queda afuera.
+     * Se conserva solo la sesión (web) o el token (app) desde donde se hizo el cambio.
      */
-    public function cambiarPropia(User $user, string $actual, string $nueva, ?int $tokenActualId = null): void
+    public function cambiarPropia(User $user, string $actual, string $nueva, ?int $tokenActualId = null, ?string $sesionActualId = null): void
     {
         if (! Hash::check($actual, $user->password)) {
             throw ValidationException::withMessages(['actual' => 'La contraseña actual no es correcta.']);
@@ -99,7 +100,7 @@ class AccesoAlumnoService
         }
 
         $user->forceFill(['password' => Hash::make($nueva), 'debe_cambiar_clave' => false])->save();
-        $user->tokens()->when($tokenActualId, fn ($q) => $q->whereKeyNot($tokenActualId))->delete();
+        $this->usuarios->cerrarSesiones($user, $sesionActualId, $tokenActualId);
         app(\App\Domain\Acceso\DispositivosPush::class)->limpiarHuerfanos($user);
         Auditoria::registrar('acceso.cambio_clave', $user, null, []);
     }

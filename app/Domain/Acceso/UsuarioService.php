@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -149,11 +150,22 @@ class UsuarioService
         return $out;
     }
 
-    public function cerrarSesiones(User $usuario): void
+    /**
+     * Cierra todo lo abierto de la cuenta: sesiones web, «recordarme» y tokens de la app.
+     * Se usa al cambiar o recuperar la contraseña y al desactivar la cuenta.
+     *
+     * @param  string|null  $salvoSesion  id de la sesión web actual, cuando la persona cambia su propia clave desde la web
+     * @param  int|null  $salvoToken  id del token actual, cuando la persona cambia su propia clave desde la app
+     */
+    public function cerrarSesiones(User $usuario, ?string $salvoSesion = null, ?int $salvoToken = null): void
     {
-        $usuario->tokens()->delete();
+        $usuario->tokens()->when($salvoToken, fn ($q) => $q->whereKeyNot($salvoToken))->delete();
         if (Schema::hasTable('sessions')) {
-            DB::table('sessions')->where('user_id', $usuario->id)->delete();
+            DB::table('sessions')->where('user_id', $usuario->id)
+                ->when($salvoSesion, fn ($q) => $q->where('id', '!=', $salvoSesion))
+                ->delete();
         }
+        // Invalida las cookies de «recordarme» de todos los dispositivos.
+        $usuario->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
     }
 }
