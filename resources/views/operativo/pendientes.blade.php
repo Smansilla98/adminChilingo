@@ -9,10 +9,10 @@
         <div class="hub-hero-main">
             
             <h1 class="hub-greeting">Qué <em>necesita</em> tu atención</h1>
-            <p class="hub-lead">Comprobantes, asistencias de hoy{{ $esAdmin ? ' y cuotas del mes' : '' }}.</p>
+            <p class="hub-lead">Comprobantes, asistencias de hoy{{ $verCuotas ? ' y cuotas del mes' : '' }}.</p>
         </div>
         <div class="ito-page-actions d-flex flex-wrap gap-2 align-self-start">
-            @if($esAdmin && auth()->user()->isAdmin())
+            @if($puedeCierreMes)
                 <a href="{{ route('operativo.cierre-mes') }}" class="btn btn-secondary btn-sm">Cierre de mes</a>
             @endif
             <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm">Inicio</a>
@@ -83,7 +83,7 @@
         </div>
     </div>
 
-    @if($esAdmin)
+    @if($verCuotas)
     <section class="hub-section" aria-labelledby="pend-cuotas">
         <header class="hub-section-head">
             <h2 id="pend-cuotas" class="hub-section-title"><span class="hub-section-code">Mes</span> Cuotas (referencia)</h2>
