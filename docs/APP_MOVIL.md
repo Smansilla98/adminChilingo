@@ -27,7 +27,7 @@ TypeScript, TanStack Query. Consume `/api/v1` ([API.md](API.md)); el backend Lar
 | Asistencia | docentes / coordinación | lista de bloques (hoy primero) → planilla: tocar alterna presente/ausente, mantener apretado para tarde/justificado, **Todos presentes**, guardado parcial y corrección posterior |
 | Agenda | todos | clases, eventos y shows de 2 semanas del alcance |
 | Avisos | todos | bandeja de notificaciones, marcar leídas |
-| Yo | todos | funciones con su origen, contexto, planillas pendientes de envío, cerrar sesión |
+| Yo | todos | funciones con su origen, contexto, planillas pendientes de envío, cerrar sesión, **eliminar mi cuenta** |
 | Mi cuenta | alumnos | saldo, becas, cuotas con estado; *Enviar comprobante* nativo (foto/PDF) y estado de los enviados |
 | Gestión | según permisos | personas, profesores, alumnos, bloques, sedes, eventos, shows, cuotas, pagos, comprobantes, becas, gastos, facturación, compras, reportes, usuarios, auditoría, Villa Gesell, diseño, biblioteca |
 | Alumnos | docentes / coordinación | búsqueda, ficha, llamar, estado de cuenta si tiene permiso |
@@ -103,6 +103,40 @@ npx eas-cli submit --profile production
 
 La cuenta de Apple Developer (USD 99/año) y la de Google Play (USD 25 una vez) son necesarias
 para publicar; ninguna de estas acciones se ejecuta automáticamente.
+
+## Eliminación de cuenta (Google Play)
+
+Play exige que una app que permite crear cuentas deje eliminarlas desde la app y desde una URL
+pública. Yo → **Eliminar mi cuenta** explica qué se borra y qué se conserva, pide la contraseña,
+confirma con un diálogo destructivo y llama a `DELETE /api/v1/auth/cuenta`; después cierra la
+sesión. En la web, la misma acción está en *Mi contraseña*. URL pública para la ficha de Play
+Console (*Política de la app → Eliminación de datos*): `https://<dominio>/eliminar-cuenta`
+(producción: `https://admin-chilingo.up.railway.app/eliminar-cuenta`). Detalle de qué se borra y
+qué se conserva en `docs/API.md`.
+
+## Sentry: subir los source maps (stack traces legibles)
+
+Los perfiles de `eas.json` tienen `SENTRY_DISABLE_AUTO_UPLOAD=true`: el build no sube los
+source maps ni los símbolos nativos, así que los errores de producción llegan con el stack
+minificado. Para activarlo:
+
+1. En Sentry, crear un *Organization Auth Token* (Settings → Auth Tokens) con permiso
+   `project:releases` (y `org:read`).
+2. Cargarlo como secreto en EAS (no en el repo ni en `eas.json`):
+   ```bash
+   npx eas-cli env:create --environment production --name SENTRY_AUTH_TOKEN --value <token> --visibility secret
+   npx eas-cli env:create --environment production --name SENTRY_ORG --value <org-slug> --visibility plaintext
+   npx eas-cli env:create --environment production --name SENTRY_PROJECT --value <project-slug> --visibility plaintext
+   ```
+   (repetir en `preview` si se quiere también en los APK de prueba). `SENTRY_ORG`/`SENTRY_PROJECT`
+   los lee el plugin `@sentry/react-native/expo` cuando `app.config.ts` no los define.
+3. Quitar `"SENTRY_DISABLE_AUTO_UPLOAD": "true"` del `env` del perfil `production` en
+   `mobile/eas.json` (y de los demás perfiles donde se quiera subir).
+4. Hacer un build nuevo y verificar en el log de EAS el paso de Sentry (*Uploading source maps*).
+   Para las OTA, después de `eas update` subir los mapas con
+   `npx sentry-expo-upload-sourcemaps dist` (ver la guía de Sentry para Expo/EAS Update).
+
+Sin el token, dejar el flag: si se quita sin token, el build falla en el paso de subida.
 
 ## Actualizaciones OTA (`eas update`)
 
