@@ -9,6 +9,7 @@ use App\Models\CicloLectivo;
 use App\Models\CicloModulo;
 use App\Models\Reinscripcion;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,6 +20,34 @@ use Illuminate\Validation\ValidationException;
  */
 class CicloLectivoService
 {
+    /** Abrir un ciclo crea reinscripciones para todos los alumnos activos: exige alumnos.update global. */
+    public function puedeAbrir(User $user): bool
+    {
+        return $user->acceso()->puedeGlobal('alumnos.update');
+    }
+
+    /** ¿Puede dar de baja a este alumno? alumnos.update con alcance sobre su sede o alguno de sus bloques. */
+    public function puedeDarDeBaja(User $user, Alumno $alumno): bool
+    {
+        return $user->acceso()->puedeSobreAlumno('alumnos.update', $alumno);
+    }
+
+    /**
+     * Reinscripciones del ciclo acotadas a los alumnos que el usuario ve (alcance de alumnos.view).
+     *
+     * @return Builder<Reinscripcion>
+     */
+    public function reinscripcionesVisibles(CicloLectivo $ciclo, User $user): Builder
+    {
+        $alcance = $user->acceso()->alcance('alumnos.view');
+        $query = Reinscripcion::query()->where('ciclo_lectivo_id', $ciclo->id);
+        if (! $alcance->esGlobal()) {
+            $query->whereHas('alumno', fn (Builder $a) => $alcance->aplicarAlumnos($a));
+        }
+
+        return $query;
+    }
+
     /**
      * Abre el ciclo N: sus módulos tienen fechas por defecto (cuotas marzo N a febrero N+1, académico
      * marzo a diciembre N, reinscripción febrero-marzo). Crea una reinscripción pendiente por alumno activo.
@@ -27,6 +56,8 @@ class CicloLectivoService
      */
     public function abrir(array $datos, User $por): CicloLectivo
     {
+        abort_unless($this->puedeAbrir($por), 403, 'Abrir un ciclo lectivo afecta a toda la escuela: hace falta alcance global.');
+
         return DB::transaction(function () use ($datos, $por) {
             $anio = (int) $datos['anio'];
             $fechas = CicloLectivo::fechasModulos($anio);
@@ -103,22 +134,27 @@ class CicloLectivoService
     /** Dar de baja a quien no se reinscribió: el alumno queda inactivo. No borra cuotas, pagos ni asistencias. */
     public function darDeBaja(Reinscripcion $r, User $por): void
     {
-        if ($r->estado !== Reinscripcion::PENDIENTE) {
-            throw ValidationException::withMessages(['estado' => 'Solo se da de baja a quien no se reinscribió.']);
-        }
+        $alumno = Alumno::query()->findOrFail($r->alumno_id);
+        abort_unless($this->puedeDarDeBaja($por, $alumno), 403, 'No podés dar de baja a un alumno fuera de tu alcance.');
 
         DB::transaction(function () use ($r, $por) {
-            $alumno = Alumno::query()->findOrFail($r->alumno_id);
+            $fila = Reinscripcion::query()->whereKey($r->id)->lockForUpdate()->firstOrFail();
+            if ($fila->estado !== Reinscripcion::PENDIENTE) {
+                throw ValidationException::withMessages(['estado' => 'Solo se da de baja a quien no se reinscribió.']);
+            }
+            $alumno = Alumno::query()->whereKey($fila->alumno_id)->lockForUpdate()->firstOrFail();
             $alumno->forceFill(['activo' => false])->save();
-            $r->forceFill(['estado' => Reinscripcion::BAJA, 'resuelta_por' => $por->id, 'resuelta_at' => now()])->save();
-            Auditoria::registrar('reinscripcion.baja', $alumno, ['activo' => true], ['activo' => false, 'ciclo' => $r->ciclo_lectivo_id]);
+            $fila->forceFill(['estado' => Reinscripcion::BAJA, 'resuelta_por' => $por->id, 'resuelta_at' => now()])->save();
+            Auditoria::registrar('reinscripcion.baja', $alumno, ['activo' => true], ['activo' => false, 'ciclo' => $fila->ciclo_lectivo_id]);
         });
+        $r->refresh();
     }
 
     /** @return array{total: int, confirmadas: int, pendientes: int, bajas: int} */
-    public function resumen(CicloLectivo $ciclo): array
+    public function resumen(CicloLectivo $ciclo, ?User $user = null): array
     {
-        $porEstado = Reinscripcion::query()->where('ciclo_lectivo_id', $ciclo->id)
+        $base = $user ? $this->reinscripcionesVisibles($ciclo, $user) : Reinscripcion::query()->where('ciclo_lectivo_id', $ciclo->id);
+        $porEstado = $base
             ->selectRaw('estado, count(*) as n')->groupBy('estado')->pluck('n', 'estado');
 
         return [

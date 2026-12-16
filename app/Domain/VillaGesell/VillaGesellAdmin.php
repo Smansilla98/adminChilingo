@@ -7,6 +7,7 @@ use App\Models\Alumno;
 use App\Models\Bloque;
 use App\Models\Profesor;
 use App\Models\Sede;
+use App\Models\User;
 use App\Models\VillaGesellConfig;
 use App\Models\VillaGesellDia;
 use App\Models\VillaGesellGasto;
@@ -219,7 +220,7 @@ class VillaGesellAdmin
      * @param  array<string, mixed>  $datos
      * @return array{alumno: Alumno, bloque: ?Bloque, profesor: ?string}
      */
-    public function altaRapidaAlumno(array $datos): array
+    public function altaRapidaAlumno(array $datos, User $por): array
     {
         if ($existente = $this->personas->alumnoPorDni($datos['dni'] ?? null)) {
             throw ValidationException::withMessages(['dni' => "Ese DNI ya está cargado en el padrón ({$existente->nombre_apellido})."]);
@@ -235,6 +236,17 @@ class VillaGesellAdmin
                 $datos['sede_id'] = $bloque->sede_id;
             }
         }
+
+        // alumnos.create en la sede pedida y en la del bloque; sin sede, solo con alcance global.
+        $sedes = array_values(array_unique(array_filter([
+            ! empty($datos['sede_id']) ? (int) $datos['sede_id'] : null,
+            $bloque?->sede_id ? (int) $bloque->sede_id : null,
+        ])));
+        $acceso = $por->acceso();
+        $permitido = $sedes === []
+            ? $acceso->puedeGlobal('alumnos.create')
+            : collect($sedes)->every(fn (int $sede) => $acceso->puedeEnSede('alumnos.create', $sede));
+        abort_unless($permitido, 403, 'No podés dar de alta alumnos en esa sede.');
 
         $alumno = Alumno::query()->create([
             'nombre_apellido' => trim($datos['nombre_apellido']),
@@ -254,17 +266,22 @@ class VillaGesellAdmin
         return ['alumno' => $alumno, 'bloque' => $bloque, 'profesor' => $profesor];
     }
 
-    public function altaRapidaProfesor(string $nombre, ?string $telefono): Profesor
+    public function altaRapidaProfesor(string $nombre, ?string $telefono, User $por): Profesor
     {
+        // Misma regla que ProfesorPolicy::create (la ficha nueva no tiene sede todavía).
+        abort_unless($por->acceso()->puede('profesores.create'), 403, 'No podés dar de alta profesores.');
+
         return Profesor::query()->create(['nombre' => trim($nombre), 'telefono' => filled($telefono) ? trim((string) $telefono) : null, 'activo' => true]);
     }
 
-    public function altaRapidaBloque(string $nombre, ?int $sedeId, ?int $profesorId): Bloque
+    public function altaRapidaBloque(string $nombre, ?int $sedeId, ?int $profesorId, User $por): Bloque
     {
-        $sedeId ??= Sede::query()->where('activo', true)->orderBy('nombre')->value('id');
+        $alcance = $por->acceso()->alcance('bloques.manage');
+        $sedeId ??= $alcance->aplicarPorSede(Sede::query()->where('activo', true), 'id')->orderBy('nombre')->value('id');
         if (! $sedeId) {
             throw ValidationException::withMessages(['sede_id' => 'Necesitás al menos una sede activa para crear un bloque. Cargala en Sedes y volvé.']);
         }
+        abort_unless($alcance->incluyeSede((int) $sedeId), 403, 'No podés crear bloques en esa sede.');
         $bloque = Bloque::query()->create(['nombre' => trim($nombre), 'año' => 1, 'sede_id' => $sedeId, 'profesor_id' => $profesorId, 'cantidad_max_alumnos' => 40, 'activo' => true]);
         $bloque->syncProfesorTitularEnPivot();
 

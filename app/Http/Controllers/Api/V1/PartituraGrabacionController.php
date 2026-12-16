@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Acceso\EdicionPrograma;
 use App\Domain\Partituras\Transcripciones;
 use App\Domain\Partituras\TranscriptorClient;
 use App\Http\Controllers\Controller;
@@ -47,7 +48,7 @@ class PartituraGrabacionController extends Controller
     /** Sube la grabación (y, si se pide, la manda a transcribir). Devuelve el audio_ref. */
     public function subirAudio(Request $request, string $slug, Transcripciones $servicio, TranscriptorClient $cliente): JsonResponse
     {
-        abort_unless($request->user()->acceso()->puede('partituras.admin'), 403);
+        abort_unless(EdicionPrograma::puedeEditar($request->user()), 403, 'Para editar la grabación hace falta permiso de edición de partituras.');
         $toque = ProgramaRitmo::query()->where('slug', $slug)->firstOrFail();
         $request->validate(['audio' => PartituraAudio::reglas(), 'transcribir' => 'sometimes|boolean'], PartituraAudio::mensajes());
         $ref = PartituraAudio::guardar($request->file('audio'), $toque);
@@ -73,7 +74,7 @@ class PartituraGrabacionController extends Controller
     /** Ajusta dónde cae el primer tiempo de la grabación (y sus pulsos). No crea versión: la música no cambia. */
     public function ajustarInicio(Request $request, string $slug): JsonResponse
     {
-        abort_unless($request->user()->acceso()->puede('partituras.admin'), 403);
+        abort_unless(EdicionPrograma::puedeEditar($request->user()), 403, 'Para editar la grabación hace falta permiso de edición de partituras.');
         $toque = ProgramaRitmo::query()->where('slug', $slug)->firstOrFail();
         $data = $request->validate([
             'offset_seg' => 'required|numeric|min:0|max:600',
@@ -95,7 +96,7 @@ class PartituraGrabacionController extends Controller
 
     public function transcribir(Request $request, string $slug, Transcripciones $servicio, TranscriptorClient $cliente): JsonResponse
     {
-        abort_unless($request->user()->acceso()->puede('partituras.admin'), 403);
+        abort_unless(EdicionPrograma::puedeEditar($request->user()), 403, 'Para editar la grabación hace falta permiso de edición de partituras.');
         $toque = ProgramaRitmo::query()->where('slug', $slug)->firstOrFail();
         if (! $cliente->habilitado() || ! $servicio->disponible()) {
             return response()->json(['message' => $cliente->motivoApagado() ?? 'La transcripción no está disponible.'], 503);
@@ -110,7 +111,7 @@ class PartituraGrabacionController extends Controller
 
     public function transcripcion(Request $request, string $slug, int $id, Transcripciones $servicio): JsonResponse
     {
-        abort_unless($request->user()->acceso()->puede('partituras.admin'), 403);
+        abort_unless(EdicionPrograma::puedeEditar($request->user()), 403, 'Para editar la grabación hace falta permiso de edición de partituras.');
         $toque = ProgramaRitmo::query()->where('slug', $slug)->firstOrFail();
         $t = PartituraTranscripcion::query()->where('programa_ritmo_id', $toque->id)->findOrFail($id);
 

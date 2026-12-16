@@ -14,7 +14,9 @@ class PreinscripcionController extends Controller
     public function index(Request $request): JsonResponse
     {
         $estado = $request->query('estado', Preinscripcion::PENDIENTE);
-        $lista = Preinscripcion::query()->with(['sede:id,nombre', 'bloque:id,nombre'])
+        $query = Preinscripcion::query()->with(['sede:id,nombre', 'bloque:id,nombre']);
+        PreinscripcionService::filtrarPorAlcance($query, $request->user());
+        $lista = $query
             ->when(in_array($estado, [Preinscripcion::PENDIENTE, Preinscripcion::APROBADA, Preinscripcion::RECHAZADA], true),
                 fn ($q) => $q->where('estado', $estado))
             ->latest('id')->limit(100)->get();

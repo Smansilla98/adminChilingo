@@ -81,12 +81,27 @@ class OrdenCompraController extends Controller
         return redirect()->route('ordenes-compra.show', $orden)->with('success', 'Orden de compra creada.');
     }
 
-    public function show(OrdenCompra $ordenes_compra)
+    public function show(Request $request, OrdenCompra $ordenes_compra, CompraService $compras)
     {
         $this->asegurarAlcance('compras.view', (int) $ordenes_compra->sede_id);
         $ordenes_compra->load(['sede', 'creador', 'items']);
+        $sedeId = (int) $ordenes_compra->sede_id;
 
-        return view('ordenes-compra.show', ['orden' => $ordenes_compra]);
+        return view('ordenes-compra.show', [
+            'orden' => $ordenes_compra,
+            'puedeEditar' => $compras->puede($request->user(), 'compras.create', $sedeId),
+            'puedeAprobar' => $compras->puede($request->user(), 'compras.approve', $sedeId),
+        ]);
+    }
+
+    /** Aprobar, rechazar, recibir o cualquier otro cambio de estado (las reglas viven en CompraService). */
+    public function estado(Request $request, OrdenCompra $orden, CompraService $compras)
+    {
+        $data = $request->validate(['estado' => 'required|in:'.implode(',', array_keys(OrdenCompra::ESTADOS))]);
+        $compras->cambiarEstado($orden, $data['estado'], $request->user());
+
+        return redirect()->route('ordenes-compra.show', $orden)
+            ->with('success', 'Orden de compra: '.mb_strtolower(OrdenCompra::ESTADOS[$data['estado']]).'.');
     }
 
     public function edit(OrdenCompra $ordenes_compra)

@@ -160,7 +160,7 @@ class PagoController extends Controller
 
         try {
             $cuota = Cuota::query()->find($request->integer('cuota_id'));
-            $alumnos = $cuota ? $servicio->alumnosParaCuota($cuota, $request->filled('pago_id') ? $request->integer('pago_id') : null) : [];
+            $alumnos = $cuota ? $servicio->alumnosParaCuota($cuota, $request->filled('pago_id') ? $request->integer('pago_id') : null, $request->user()) : [];
         } catch (Throwable $e) {
             report($e);
             $alumnos = [];

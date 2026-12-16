@@ -488,6 +488,7 @@ Route::middleware(['auth'])->group(function () {
         ->middlewareFor('destroy', 'permiso:inventario.delete');
     Route::post('inventarios/{inventario}/movimientos', [InventarioItemController::class, 'registrarMovimiento'])->middleware('permiso:inventario.update')->name('inventarios.movimientos.store');
     Route::get('/plan-compras', [PlanComprasController::class, 'index'])->middleware('permiso:compras.view')->name('plan-compras.index');
+    Route::post('ordenes-compra/{orden}/estado', [OrdenCompraController::class, 'estado'])->whereNumber('orden')->middleware('permiso:compras.create|compras.approve')->name('ordenes-compra.estado');
     Route::resource('ordenes-compra', OrdenCompraController::class)
         ->middlewareFor(['index', 'show'], 'permiso:compras.view')
         ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'permiso:compras.create');

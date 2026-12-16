@@ -75,7 +75,11 @@ class VillaGesellApiTest extends TestCase
         $this->assertEquals(2000, $this->getJson('/api/v1/villa-gesell/insumos')->json('total'));
         $this->assertEquals(3000, $this->getJson('/api/v1/villa-gesell/gastos')->json('plan.gastos_totales'));
 
+        // Coordinación no tiene profesores.create: el alta rápida de profesor es 403 (la hace administración).
+        $this->postJson('/api/v1/villa-gesell/profesores-rapidos', ['nombre' => 'Nuevo profe'])->assertForbidden();
+        Sanctum::actingAs($this->admin());
         $prof = $this->postJson('/api/v1/villa-gesell/profesores-rapidos', ['nombre' => 'Nuevo profe'])->assertCreated()->json('data.id');
+        Sanctum::actingAs($coord);
         $bloque = $this->postJson('/api/v1/villa-gesell/bloques-rapidos', ['nombre' => 'Gira', 'profesor_id' => $prof])->assertCreated()->json('data.id');
         $this->postJson('/api/v1/villa-gesell/alumnos-rapidos', ['nombre_apellido' => 'Invitada', 'dni' => '40111222', 'bloque_id' => $bloque])->assertCreated()->assertJsonPath('data.profesor', 'Nuevo profe');
         $this->postJson('/api/v1/villa-gesell/alumnos-rapidos', ['nombre_apellido' => 'Otra', 'dni' => '40.111.222'])->assertStatus(422)->assertJsonValidationErrors('dni');

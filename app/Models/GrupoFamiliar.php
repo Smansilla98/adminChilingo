@@ -49,4 +49,43 @@ class GrupoFamiliar extends Model
             'paga_completo' => $activos->first() === $alumnoId,
         ];
     }
+
+    /**
+     * situacionDe() para muchos alumnos en tres consultas.
+     *
+     * @param  list<int>  $alumnoIds
+     * @return array<int, array{grupo: string, paga_completo: bool}|null>
+     */
+    public static function situacionesDe(array $alumnoIds): array
+    {
+        $out = array_fill_keys(array_map('intval', $alumnoIds), null);
+        if ($out === []) {
+            return [];
+        }
+        $grupoDe = [];
+        foreach (\Illuminate\Support\Facades\DB::table('grupo_familiar_alumno')->whereIn('alumno_id', array_keys($out))->get(['alumno_id', 'grupo_familiar_id']) as $fila) {
+            $grupoDe[(int) $fila->alumno_id] ??= (int) $fila->grupo_familiar_id;
+        }
+        if ($grupoDe === []) {
+            return $out;
+        }
+        $grupos = array_values(array_unique($grupoDe));
+        $activos = \Illuminate\Support\Facades\DB::table('grupo_familiar_alumno')
+            ->join('alumnos', 'alumnos.id', '=', 'grupo_familiar_alumno.alumno_id')
+            ->whereIn('grupo_familiar_id', $grupos)->where('alumnos.activo', true)
+            ->orderBy('alumnos.id')->get(['grupo_familiar_id', 'alumnos.id as alumno_id'])
+            ->groupBy('grupo_familiar_id')
+            ->map(fn ($filas) => $filas->pluck('alumno_id')->map(fn ($id) => (int) $id));
+        $nombres = self::query()->whereIn('id', $grupos)->pluck('nombre', 'id');
+
+        foreach ($grupoDe as $alumnoId => $grupoId) {
+            $lista = $activos->get($grupoId, collect());
+            if ($lista->count() < 2 || ! $lista->contains($alumnoId)) {
+                continue;
+            }
+            $out[$alumnoId] = ['grupo' => (string) $nombres->get($grupoId), 'paga_completo' => $lista->first() === $alumnoId];
+        }
+
+        return $out;
+    }
 }

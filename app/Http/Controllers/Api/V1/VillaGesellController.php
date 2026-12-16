@@ -129,7 +129,7 @@ class VillaGesellController extends Controller
     public function alumnoRapido(Request $request): JsonResponse
     {
         $data = $request->validate($this->admin->reglasAlumnoRapido(), ['dni.unique' => 'Ese DNI ya está cargado en el padrón.']);
-        ['alumno' => $a, 'bloque' => $b, 'profesor' => $p] = $this->admin->altaRapidaAlumno($data);
+        ['alumno' => $a, 'bloque' => $b, 'profesor' => $p] = $this->admin->altaRapidaAlumno($data, $request->user());
 
         return response()->json(['data' => ['id' => $a->id, 'nombre' => $a->nombre_apellido, 'dni' => $a->dni, 'bloque' => $b?->nombre, 'profesor' => $p]], 201);
     }
@@ -137,7 +137,7 @@ class VillaGesellController extends Controller
     public function profesorRapido(Request $request): JsonResponse
     {
         $data = $request->validate(['nombre' => ['required', 'string', 'max:255'], 'telefono' => ['nullable', 'string', 'max:20']]);
-        $p = $this->admin->altaRapidaProfesor($data['nombre'], $data['telefono'] ?? null);
+        $p = $this->admin->altaRapidaProfesor($data['nombre'], $data['telefono'] ?? null, $request->user());
 
         return response()->json(['data' => ['id' => $p->id, 'nombre' => $p->nombre]], 201);
     }
@@ -145,7 +145,7 @@ class VillaGesellController extends Controller
     public function bloqueRapido(Request $request): JsonResponse
     {
         $data = $request->validate(['nombre' => ['required', 'string', 'max:255'], 'sede_id' => ['nullable', 'exists:sedes,id'], 'profesor_id' => ['nullable', 'exists:profesores,id']]);
-        $b = $this->admin->altaRapidaBloque($data['nombre'], isset($data['sede_id']) ? (int) $data['sede_id'] : null, isset($data['profesor_id']) ? (int) $data['profesor_id'] : null);
+        $b = $this->admin->altaRapidaBloque($data['nombre'], isset($data['sede_id']) ? (int) $data['sede_id'] : null, isset($data['profesor_id']) ? (int) $data['profesor_id'] : null, $request->user());
 
         return response()->json(['data' => ['id' => $b->id, 'nombre' => $b->nombre, 'sede' => $b->sede?->nombre, 'profesor' => $b->profesor?->nombre]], 201);
     }

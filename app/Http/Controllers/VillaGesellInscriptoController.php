@@ -67,7 +67,7 @@ class VillaGesellInscriptoController extends Controller
             'nombre_apellido.required' => 'El nombre es obligatorio.',
             'dni.unique' => 'Ese DNI ya está cargado en el padrón.',
         ]);
-        ['alumno' => $alumno, 'bloque' => $bloque, 'profesor' => $profesorNombre] = $admin->altaRapidaAlumno($data);
+        ['alumno' => $alumno, 'bloque' => $bloque, 'profesor' => $profesorNombre] = $admin->altaRapidaAlumno($data, $request->user());
 
         return response()->json([
             'ok' => true,
@@ -91,7 +91,7 @@ class VillaGesellInscriptoController extends Controller
             'nombre.required' => 'El nombre del profesor es obligatorio.',
         ]);
 
-        $profesor = app(VillaGesellAdmin::class)->altaRapidaProfesor($data['nombre'], $data['telefono'] ?? null);
+        $profesor = app(VillaGesellAdmin::class)->altaRapidaProfesor($data['nombre'], $data['telefono'] ?? null, $request->user());
 
         return response()->json([
             'ok' => true,
@@ -118,7 +118,7 @@ class VillaGesellInscriptoController extends Controller
             'nombre.required' => 'El nombre del bloque es obligatorio.',
         ]);
 
-        $bloque = app(VillaGesellAdmin::class)->altaRapidaBloque($data['nombre'], isset($data['sede_id']) ? (int) $data['sede_id'] : null, isset($data['profesor_id']) ? (int) $data['profesor_id'] : null);
+        $bloque = app(VillaGesellAdmin::class)->altaRapidaBloque($data['nombre'], isset($data['sede_id']) ? (int) $data['sede_id'] : null, isset($data['profesor_id']) ? (int) $data['profesor_id'] : null, $request->user());
 
         return response()->json([
             'ok' => true,

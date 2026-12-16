@@ -28,7 +28,7 @@
     </dl>
 </div>
 
-@if($p->estado === \App\Models\Preinscripcion::PENDIENTE)
+@if($p->estado === \App\Models\Preinscripcion::PENDIENTE && ($puedeResolver ?? false))
     <div class="ito-card p-4 mb-3" style="max-width: 760px">
         <h2 class="h6">Aprobar e inscribir</h2>
         <p class="text-muted small">Crea el alumno en la sede y lo inscribe en el bloque elegido (si tiene cupo). Se avisa a la persona.</p>

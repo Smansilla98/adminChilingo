@@ -167,10 +167,11 @@ Route::middleware(['auth:sanctum', 'activo', 'clave', 'throttle:api'])->group(fu
         Route::get('compras/plan', [CompraController::class, 'plan'])->name('compras.plan');
         Route::get('compras', [CompraController::class, 'index'])->name('compras.index');
         Route::get('compras/{orden}', [CompraController::class, 'show'])->whereNumber('orden')->name('compras.show');
+        // Cambio de estado: aprobar/rechazar/recibir exige compras.approve y el resto compras.create (CompraService).
+        Route::post('compras/{orden}/estado', [CompraController::class, 'estado'])->whereNumber('orden')->middleware('permiso:compras.create|compras.approve')->name('compras.estado');
         Route::middleware('permiso:compras.create')->group(function () {
             Route::post('compras', [CompraController::class, 'store'])->name('compras.store');
             Route::put('compras/{orden}', [CompraController::class, 'update'])->whereNumber('orden')->name('compras.update');
-            Route::post('compras/{orden}/estado', [CompraController::class, 'estado'])->whereNumber('orden')->name('compras.estado');
             Route::delete('compras/{orden}', [CompraController::class, 'destroy'])->whereNumber('orden')->name('compras.destroy');
         });
     });
@@ -302,10 +303,11 @@ Route::middleware(['auth:sanctum', 'activo', 'clave', 'throttle:api'])->group(fu
     Route::delete('partituras/{slug}', [PartituraController::class, 'destroy'])->middleware('permiso:partituras.admin')->name('partituras.destroy');
     Route::get('partituras/{slug}', [PartituraController::class, 'show'])->name('partituras.show');
     // === Equipo E: grabación de referencia, exportación y transcripción ===
+    // Subir/ajustar/transcribir: EdicionPrograma::puedeEditar en el controlador (misma regla que la web).
     Route::get('partituras-transcriptor', [\App\Http\Controllers\Api\V1\PartituraGrabacionController::class, 'estado'])->name('partituras.transcriptor');
     Route::get('partituras/{slug}/exportar/{formato}', [\App\Http\Controllers\Api\V1\PartituraGrabacionController::class, 'exportar'])->whereIn('formato', ['midi', 'musicxml'])->name('partituras.exportar');
     Route::get('partituras/{slug}/audio/{archivo}', [\App\Http\Controllers\Api\V1\PartituraGrabacionController::class, 'audio'])->where('archivo', '[0-9]+-[a-z0-9]{16}\.(mp3|wav|m4a|ogg)')->name('partituras.audio');
-    Route::post('partituras/{slug}/audio', [\App\Http\Controllers\Api\V1\PartituraGrabacionController::class, 'subirAudio'])->middleware(['permiso:partituras.admin', 'throttle:20,1'])->name('partituras.audio.subir');
+    Route::post('partituras/{slug}/audio', [\App\Http\Controllers\Api\V1\PartituraGrabacionController::class, 'subirAudio'])->middleware('throttle:20,1')->name('partituras.audio.subir');
     // === Equipo E: videos multipista (lectura y edición para la app) ===
     Route::get('partituras/{slug}/video/{archivo}', [\App\Http\Controllers\Api\V1\PartituraVideosController::class, 'ver'])
         ->where('archivo', '[0-9]+-[a-z0-9]{16}\\.(mp4|webm|mov)')
@@ -315,9 +317,9 @@ Route::middleware(['auth:sanctum', 'activo', 'clave', 'throttle:api'])->group(fu
     Route::post('partituras/{slug}/videos/{id}/mover', [\App\Http\Controllers\Api\V1\PartituraVideosController::class, 'mover'])->where('id', 'v[a-z0-9]{8}')->name('partituras.videos.mover');
     Route::delete('partituras/{slug}/videos/{id}', [\App\Http\Controllers\Api\V1\PartituraVideosController::class, 'destroy'])->where('id', 'v[a-z0-9]{8}')->name('partituras.videos.destroy');
     Route::put('partituras/{slug}/ficha', [PartituraController::class, 'guardarFicha'])->middleware('permiso:partituras.admin')->name('partituras.ficha');
-    Route::put('partituras/{slug}/audio/inicio', [\App\Http\Controllers\Api\V1\PartituraGrabacionController::class, 'ajustarInicio'])->middleware('permiso:partituras.admin')->name('partituras.audio.inicio');
-    Route::post('partituras/{slug}/transcripciones', [\App\Http\Controllers\Api\V1\PartituraGrabacionController::class, 'transcribir'])->middleware(['permiso:partituras.admin', 'throttle:20,1'])->name('partituras.transcribir');
-    Route::get('partituras/{slug}/transcripciones/{id}', [\App\Http\Controllers\Api\V1\PartituraGrabacionController::class, 'transcripcion'])->whereNumber('id')->middleware('permiso:partituras.admin')->name('partituras.transcripcion');
+    Route::put('partituras/{slug}/audio/inicio', [\App\Http\Controllers\Api\V1\PartituraGrabacionController::class, 'ajustarInicio'])->name('partituras.audio.inicio');
+    Route::post('partituras/{slug}/transcripciones', [\App\Http\Controllers\Api\V1\PartituraGrabacionController::class, 'transcribir'])->middleware('throttle:20,1')->name('partituras.transcribir');
+    Route::get('partituras/{slug}/transcripciones/{id}', [\App\Http\Controllers\Api\V1\PartituraGrabacionController::class, 'transcripcion'])->whereNumber('id')->name('partituras.transcripcion');
 
     Route::get('recordatorios/chat', [RecordatorioController::class, 'chat'])->name('recordatorios.chat');
     Route::post('recordatorios/whatsapp', [RecordatorioController::class, 'whatsapp'])->middleware('permiso:notificaciones.send')->name('recordatorios.whatsapp');
