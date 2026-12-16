@@ -141,7 +141,7 @@
     </form>
 
     <form id="aparienciaResetForm" method="post" action="{{ route('apariencia.reset') }}" class="d-none"
-          data-confirm="¿Restablecer la apariencia? Vuelven el tema claro, el azul predeterminado y la tipografía Lato." data-confirm-ok="Restablecer">
+          data-confirm="¿Restablecer la apariencia? Vuelven el tema claro, el naranja de marca y la tipografía Lato." data-confirm-ok="Restablecer">
         @csrf
     </form>
 </div>

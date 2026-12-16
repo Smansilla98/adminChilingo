@@ -6,7 +6,8 @@ class AparienciaTema
 {
     /** Tokens editables guardados en users.apariencia_json */
     public const DEFAULTS = [
-        'accent' => '#465fff',
+        // Naranja de marca (igual que --accent en chilinga-admin.css y la app móvil).
+        'accent' => '#f26422',
         'font_display' => 'Lato',
         'font_body' => 'Lato',
         'tema' => 'claro',
@@ -21,11 +22,11 @@ class AparienciaTema
 
     /** @var array<string, array{hex: string, label: string}> */
     public const ACENTOS = [
-        'naranja' => ['hex' => '#f26422', 'label' => 'Naranja'],
+        'naranja' => ['hex' => '#f26422', 'label' => 'Naranja (predeterminado)'],
         'verde' => ['hex' => '#3daf3a', 'label' => 'Verde'],
         'celeste' => ['hex' => '#3ec8ea', 'label' => 'Celeste'],
         'rojo' => ['hex' => '#e31b23', 'label' => 'Rojo'],
-        'azul' => ['hex' => '#465fff', 'label' => 'Azul (predeterminado)'],
+        'azul' => ['hex' => '#465fff', 'label' => 'Azul'],
     ];
 
     /** @var array<string, array{family: string, google: string, sample: string}> */

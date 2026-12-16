@@ -120,6 +120,29 @@ class InterfazWebTest extends TestCase
         $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('"oscuro"', false);
     }
 
+    public function test_el_acento_por_defecto_es_el_naranja_de_marca(): void
+    {
+        $this->assertSame('#f26422', AparienciaTema::DEFAULTS['accent']);
+        $this->assertStringContainsString('--accent: #f26422;', AparienciaTema::cssVariables(AparienciaTema::DEFAULTS));
+        $this->assertFalse(AparienciaTema::estiloPersonalizado(['accent' => '#f26422']));
+        $this->assertTrue(AparienciaTema::estiloPersonalizado(['accent' => '#465fff']));
+    }
+
+    public function test_la_migracion_pasa_a_naranja_solo_el_azul_por_defecto_viejo(): void
+    {
+        $viejo = $this->usuario('Viejo');
+        $viejo->forceFill(['apariencia_json' => ['accent' => '#465fff', 'tema' => 'oscuro']])->save();
+        $otro = $this->usuario('Otro');
+        $otro->forceFill(['apariencia_json' => ['accent' => '#3ec8ea']])->save();
+
+        $migracion = require database_path('migrations/2026_12_16_100000_acento_por_defecto_naranja_de_marca.php');
+        $migracion->up();
+
+        $this->assertSame('#f26422', $viejo->fresh()->apariencia_json['accent']);
+        $this->assertSame('oscuro', $viejo->fresh()->apariencia_json['tema']);
+        $this->assertSame('#3ec8ea', $otro->fresh()->apariencia_json['accent']);
+    }
+
     public function test_el_acento_personalizado_mantiene_contraste_accesible(): void
     {
         foreach (['#f26422', '#3ec8ea', '#ffe600', '#3daf3a'] as $hex) {
