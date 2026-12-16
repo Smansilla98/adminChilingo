@@ -34,7 +34,7 @@
         <div class="col-md-6">
             <label for="telefono" class="form-label">Teléfono</label>
             <input type="tel" class="form-control @error('telefono') is-invalid @enderror"
-                   id="telefono" name="telefono" autocomplete="tel" value="{{ old('telefono', $alumno?->telefono) }}">
+                   id="telefono" name="telefono" autocomplete="off" value="{{ old('telefono', $alumno?->telefono) }}">
             @error('telefono')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
     </div>

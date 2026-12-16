@@ -23,7 +23,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="vg_nuevo_tel">Teléfono</label>
-                            <input type="text" class="form-control" id="vg_nuevo_tel" name="telefono" autocomplete="tel" placeholder="Opcional">
+                            <input type="tel" class="form-control" id="vg_nuevo_tel" name="telefono" autocomplete="off" placeholder="Opcional">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="vg_nuevo_fn">Fecha de nacimiento</label>

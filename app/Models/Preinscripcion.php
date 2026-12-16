@@ -33,6 +33,14 @@ class Preinscripcion extends Model
     /** Pasos del formulario: el último deja la preinscripción en lista de espera. */
     public const PASOS = 4;
 
+    /** Nombre corto de cada paso, para la barra de progreso («Paso 2 de 4 · Tus datos»). */
+    public const NOMBRES_PASOS = [
+        1 => 'Sede y nombre',
+        2 => 'Tus datos',
+        3 => 'Contacto',
+        4 => 'Confirmación',
+    ];
+
     protected $table = 'preinscripciones';
 
     protected $fillable = [

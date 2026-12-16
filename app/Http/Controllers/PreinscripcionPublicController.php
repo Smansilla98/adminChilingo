@@ -35,7 +35,14 @@ class PreinscripcionPublicController extends Controller
             return view('inscripcion.gracias', ['pre' => $pre]);
         }
 
-        return view('inscripcion.create', ['sedes' => $sedes, 'pre' => $pre, 'paso' => $pre->paso + 1]);
+        // «Volver»: ?paso=N muestra un paso ya completado, con lo cargado, para corregirlo.
+        $paso = $pre->paso + 1;
+        $pedido = (int) $request->query('paso', 0);
+        if ($pedido >= 1 && $pedido <= $pre->paso) {
+            $paso = $pedido;
+        }
+
+        return view('inscripcion.create', ['sedes' => $sedes, 'pre' => $pre, 'paso' => $paso]);
     }
 
     public function paso(Request $request, int $paso, PreinscripcionPasosService $pasos): RedirectResponse
@@ -48,24 +55,33 @@ class PreinscripcionPublicController extends Controller
             abort(404);
         }
 
-        if ($paso === 1) {
-            $datos = $request->validate([
-                'sede_id' => ['required', 'integer', 'exists:sedes,id'],
-                'bloque_id' => ['nullable', 'integer', 'exists:bloques,id'],
-                'nombre' => ['required', 'string', 'max:120'],
-                'apellido' => ['required', 'string', 'max:120'],
-            ], [], ['nombre' => 'nombre', 'apellido' => 'apellido']);
+        $pre = filled($request->input('p'))
+            ? Preinscripcion::query()->where('token', (string) $request->input('p'))->first()
+            : null;
+
+        if ($paso === 1 && ! $pre) {
+            $datos = $this->validarPaso1($request);
             $pre = $pasos->iniciar($datos);
 
             return redirect()->route('inscripcion.create', ['p' => $pre->token]);
         }
 
-        $pre = Preinscripcion::query()->where('token', (string) $request->input('p'))->first();
         if (! $pre || $pre->estado !== Preinscripcion::EN_CURSO) {
             return redirect()->route('inscripcion.create')->withErrors(['token' => 'No encontramos esa preinscripción. Empezá de nuevo.']);
         }
+
+        if ($paso <= $pre->paso) {
+            // Corrección de un paso ya completado (vino con «Volver»): se guarda y sigue al próximo.
+            $datos = $paso === 1 ? $this->validarPaso1($request) : $this->datosDelPaso($request, $paso, $pre);
+            $pasos->corregirPaso($pre, $paso, $datos);
+            $siguiente = $paso + 1;
+
+            return redirect()->route('inscripcion.create', $siguiente <= $pre->paso
+                ? ['p' => $pre->token, 'paso' => $siguiente]
+                : ['p' => $pre->token]);
+        }
         if ($paso !== $pre->paso + 1) {
-            // No se puede saltar ni repetir un paso ya completado: se vuelve al que corresponde.
+            // No se puede saltar un paso: se vuelve al que corresponde.
             return redirect()->route('inscripcion.create', ['p' => $pre->token]);
         }
 
@@ -74,6 +90,17 @@ class PreinscripcionPublicController extends Controller
 
         // Tras el último paso, el mismo link muestra la confirmación (lista de espera).
         return redirect()->route('inscripcion.create', ['p' => $pre->token]);
+    }
+
+    /** @return array<string, mixed> */
+    private function validarPaso1(Request $request): array
+    {
+        return $request->validate([
+            'sede_id' => ['required', 'integer', 'exists:sedes,id'],
+            'bloque_id' => ['nullable', 'integer', 'exists:bloques,id'],
+            'nombre' => ['required', 'string', 'max:120'],
+            'apellido' => ['required', 'string', 'max:120'],
+        ], [], ['nombre' => 'nombre', 'apellido' => 'apellido']);
     }
 
     /** @return array<string, mixed> */
