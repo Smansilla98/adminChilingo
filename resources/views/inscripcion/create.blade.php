@@ -13,9 +13,6 @@
 @endpush
 
 @section('content')
-@if($errors->any())
-    <div class="alert alert-danger" role="alert"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-@endif
 
 <div class="ins-progreso" aria-label="Paso {{ $paso }} de {{ \App\Models\Preinscripcion::PASOS }}">
     @for($i = 1; $i <= \App\Models\Preinscripcion::PASOS; $i++)
