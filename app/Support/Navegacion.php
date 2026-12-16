@@ -42,7 +42,8 @@ class Navegacion
     public const DESTACADOS = [
         'personas.index', 'alumnos.index', 'profesores.index',
         'sedes.index', 'bloques.index', 'asistencias.index', 'progreso.index',
-        'cuotas.index', 'pagos.index', 'morosos.index', 'gastos.index', 'reportes.index',
+        'cuotas.index', 'pagos.index', 'comprobantes-cuota-alumnos.index', 'morosos.index',
+        'facturacion-mensual.index', 'gastos.index', 'liquidaciones.index', 'reportes.index', 'operativo.cierre-mes',
         'inventarios.index',
         'programa.index', 'archivo.gestion.tablero', 'biblioteca.admin.index',
         'usuarios.index', 'configuracion.avisos.edit', 'auditoria.index', 'estado-sistema', 'apariencia.edit', 'ayuda',
@@ -136,6 +137,22 @@ class Navegacion
                 $mod('admin.asistencias') ? self::link('asistencias.index', 'Asistencias', 'bi-check2-square', 'asistencias.*') : null,
                 $u->can('seguimiento.view') ? self::link('progreso.index', 'Progreso por toque', 'bi-graph-up-arrow', 'progreso.*') : null,
             ]);
+            // Cobranza (lo del día a día) separada de la administración (cierres, gastos, reportes).
+            $grupos[] = self::grupo('cobranza', 'Cobranza', [
+                $mod('admin.cuotas') ? self::link('cuotas.index', 'Cuotas', 'bi-cash-stack', 'cuotas.*') : null,
+                $mod('admin.pagos') ? self::link('pagos.index', 'Pagos', 'bi-credit-card-2-front', 'pagos.*') : null,
+                $mod('comprobantes') ? self::link('comprobantes-cuota-alumnos.index', 'Comprobantes', 'bi-upload', 'comprobantes-cuota-alumnos.*') : null,
+                $mod('morosos') ? self::link('morosos.index', 'Morosos', 'bi-exclamation-triangle', 'morosos.*') : null,
+                $mod('cuotas_lote') ? self::link('cuotas.lote.create', 'Cuotas por lote', 'bi-calendar-range', 'cuotas.lote.*') : null,
+            ]);
+            $grupos[] = self::grupo('finanzas', 'Administración', [
+                $mod('admin.facturacion_mensual') ? self::link('facturacion-mensual.index', 'Facturación mensual', 'bi-file-earmark-text', 'facturacion-mensual.*') : null,
+                $mod('admin.gastos') ? self::link('gastos.index', 'Gastos', 'bi-wallet2', 'gastos.*') : null,
+                $u->can('liquidaciones.view') ? self::link('liquidaciones.index', 'Liquidación docente', 'bi-person-workspace', 'liquidaciones.index') : null,
+                $mod('admin.reportes') ? self::link('reportes.index', 'Reportes', 'bi-graph-up', 'reportes.*') : null,
+                $u->can('reportes.direccion') ? self::link('direccion.index', 'Tablero de dirección', 'bi-speedometer2', 'direccion.*') : null,
+                $u->can('facturacion.view') ? self::link('operativo.cierre-mes', 'Cierre de mes', 'bi-calendar-check', 'operativo.cierre-mes') : null,
+            ]);
             $grupos[] = self::grupo('actividades', 'Actividades', [
                 $mod('admin.eventos') ? self::link('eventos.index', 'Eventos', 'bi-calendar-event', 'eventos.*') : null,
                 $mod('admin.shows') ? self::link('shows.index', 'Shows', 'bi-mic', 'shows.*') : null,
@@ -152,19 +169,6 @@ class Navegacion
                     self::link('villa-gesell.plan', 'Plan de gastos', 'bi-clipboard-data', 'villa-gesell.plan'),
                 ], ['villa-gesell.*']);
             }
-            $grupos[] = self::grupo('finanzas', 'Administración', [
-                $mod('admin.cuotas') ? self::link('cuotas.index', 'Cuotas', 'bi-cash-stack', 'cuotas.*') : null,
-                $mod('admin.pagos') ? self::link('pagos.index', 'Pagos', 'bi-credit-card-2-front', 'pagos.*') : null,
-                $mod('morosos') ? self::link('morosos.index', 'Morosos', 'bi-exclamation-triangle', 'morosos.*') : null,
-                $mod('cuotas_lote') ? self::link('cuotas.lote.create', 'Cuotas por lote', 'bi-calendar-range', 'cuotas.lote.*') : null,
-                $mod('comprobantes') ? self::link('comprobantes-cuota-alumnos.index', 'Comprobantes', 'bi-upload', 'comprobantes-cuota-alumnos.*') : null,
-                $mod('admin.facturacion_mensual') ? self::link('facturacion-mensual.index', 'Facturación mensual', 'bi-file-earmark-text', 'facturacion-mensual.*') : null,
-                $mod('admin.gastos') ? self::link('gastos.index', 'Gastos', 'bi-wallet2', 'gastos.*') : null,
-                $u->can('liquidaciones.view') ? self::link('liquidaciones.index', 'Liquidación docente', 'bi-person-workspace', 'liquidaciones.index') : null,
-                $mod('admin.reportes') ? self::link('reportes.index', 'Reportes', 'bi-graph-up', 'reportes.*') : null,
-                $u->can('reportes.direccion') ? self::link('direccion.index', 'Tablero de dirección', 'bi-speedometer2', 'direccion.*') : null,
-                $u->can('facturacion.view') ? self::link('operativo.cierre-mes', 'Cierre de mes', 'bi-calendar-check', 'operativo.cierre-mes') : null,
-            ]);
             $grupos[] = self::grupo('inventario', 'Inventario', [
                 $mod('admin.inventarios') ? self::link('inventarios.index', 'Inventarios', 'bi-box-seam', 'inventarios.*') : null,
                 $mod('admin.plan_compras') ? self::link('plan-compras.index', 'Plan de compras', 'bi-clipboard-check', 'plan-compras.*') : null,
