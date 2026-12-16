@@ -16,6 +16,7 @@ export default defineConfig({
                 'resources/css/biblioteca.css',
                 'resources/css/chilinga-admin.css',
                 'resources/css/dashboard-calmo.css',
+                'resources/css/inicio-bento.css',
                 'resources/css/landing.css',
                 'resources/css/programa-publico.css',
                 'resources/css/programa.css',

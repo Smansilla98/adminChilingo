@@ -24,7 +24,7 @@ class AsistenciaSemanaService
         $horarios = BloqueHorario::query()
             ->with(['bloque' => function ($q) use ($filtroSedes, $ambito) {
                 $q->where('activo', true)
-                    ->with(['sede', 'profesor'])
+                    ->with(['sede', 'profesor', 'profesores'])
                     ->withCount(['alumnos as alumnos_activos_count' => fn ($qa) => $qa->where('alumnos.activo', true)]);
                 if ($filtroSedes !== null) {
                     $ambito->aplicarBloques($q, $filtroSedes);
