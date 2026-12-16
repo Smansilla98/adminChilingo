@@ -11,7 +11,7 @@ class ChilingaDiagnoseCommand extends Command
                             {--json : Salida en JSON}
                             {--strict : Termina con código 1 si hay hallazgos de severidad alta}';
 
-    protected $description = 'Diagnostica duplicados y datos inconsistentes (personas, alumnos, profesores, usuarios, sedes, bloques, cuotas, pagos). Solo lectura.';
+    protected $description = 'Diagnostica duplicados y datos inconsistentes (personas, alumnos, profesores, usuarios, sedes, bloques, cuotas, pagos) y trabajos trabados en la cola. Solo lectura.';
 
     public function handle(Diagnostico $diagnostico): int
     {

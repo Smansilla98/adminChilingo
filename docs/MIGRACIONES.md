@@ -60,7 +60,7 @@ En producción estas migraciones ya figuran como ejecutadas: los cambios no las 
 3. Deploy: `start.sh` corre `migrate --force` y `chilinga:permisos:sync`.
 4. Validación:
    ```bash
-   php artisan chilinga:diagnose            # duplicados, huérfanos, cuotas y pagos inconsistentes
+   php artisan chilinga:diagnose            # duplicados, huérfanos, cuotas y pagos inconsistentes, cola trabada
    php artisan chilinga:diagnose --json > diagnostico.json
    ```
 5. Resolver duplicados: `php artisan chilinga:personas:fusionar {queda} {duplicada}` (o desde la ficha web).

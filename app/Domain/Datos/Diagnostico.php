@@ -13,6 +13,9 @@ use Illuminate\Support\Str;
  */
 class Diagnostico
 {
+    /** Un trabajo disponible hace más que esto sin que nadie lo tome indica que no hay worker. */
+    public const MINUTOS_COLA = 10;
+
     /**
      * @return array<string, array{titulo: string, severidad: string, items: list<array<string, mixed>>}>
      */
@@ -31,6 +34,7 @@ class Diagnostico
             'cuotas_inconsistentes' => ['Cuotas con alcance incompleto, monto inválido o duplicadas', 'media', fn () => $this->cuotasInconsistentes()],
             'pagos_inconsistentes' => ['Pagos cuyo total no coincide con el detalle, sin detalle o duplicados', 'alta', fn () => $this->pagosInconsistentes()],
             'sin_superadmin' => ['No hay ningún superadministrador', 'media', fn () => $this->sinSuperadmin()],
+            'cola_trabada' => ['Trabajos esperando en la cola hace más de '.self::MINUTOS_COLA.' minutos (¿falta el worker?)', 'alta', fn () => $this->colaTrabada()],
         ];
 
         $out = [];
@@ -289,6 +293,40 @@ class Diagnostico
             ->where('roles.name', 'superadministrador')->where('asignaciones.activo', true)->exists();
 
         return $hay ? [] : [['detalle' => 'Nadie puede asignar roles de administración.', 'sugerencia' => 'php artisan chilinga:superadmin {usuario}']];
+    }
+
+    /**
+     * Cola `database` sin consumir: los trabajos (p. ej. TranscribirAudio) quedan en `jobs`
+     * para siempre si no hay un servicio worker. Cuenta los que ya podían ejecutarse
+     * (available_at vencido, así los diferidos a propósito no cuentan).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function colaTrabada(): array
+    {
+        $conexion = (string) config('queue.default');
+        if (config("queue.connections.$conexion.driver") !== 'database') {
+            return [];
+        }
+        $tabla = (string) config("queue.connections.$conexion.table", 'jobs');
+        $db = DB::connection(config("queue.connections.$conexion.connection"));
+        if (! $db->getSchemaBuilder()->hasTable($tabla)) {
+            return [];
+        }
+        $limite = now()->subMinutes(self::MINUTOS_COLA)->getTimestamp();
+
+        return $db->table($tabla)
+            ->where('available_at', '<=', $limite)
+            ->select('queue', DB::raw('COUNT(*) as cantidad'), DB::raw('MIN(available_at) as desde'))
+            ->groupBy('queue')
+            ->orderBy('queue')
+            ->get()
+            ->map(fn ($r) => [
+                'cola' => $r->queue,
+                'trabajos' => (int) $r->cantidad,
+                'esperando_desde' => date('Y-m-d H:i', (int) $r->desde),
+                'sugerencia' => 'Levantá el servicio worker (railway.worker.toml, docs/DEPLOY_RAILWAY.md §7)',
+            ])->values()->all();
     }
 
     /** @return list<int> */

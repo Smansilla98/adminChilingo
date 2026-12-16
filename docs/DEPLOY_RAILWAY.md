@@ -7,7 +7,7 @@ Cómo restaurar un backup o volver atrás un deploy: [ROLLBACK.md](ROLLBACK.md).
 |----------|----------------|---------|--------------------|
 | **web** (el que ya existe) | `/railway.toml` | `start.sh web`: espera la base, **migra (si falla, el deploy falla)**, cachés, FrankenPHP | sí, `GET /salud` |
 | **scheduler** (nuevo) | `/railway.scheduler.toml` | `start.sh scheduler` → `php artisan schedule:work` | no |
-| **worker** (nuevo, opcional) | `/railway.worker.toml` | `start.sh worker` → `php artisan queue:work --tries=3 --max-time=3600` | no |
+| **worker** (obligatorio si `TRANSCRIPTOR_URL` está definida) | `/railway.worker.toml` | `start.sh worker` → `php artisan queue:work --tries=3 --max-time=3600` | no |
 
 El proceso también se puede elegir con la variable `PROCESO=web|scheduler|worker` (el argumento de
 `start.sh` tiene prioridad).
@@ -125,10 +125,18 @@ En Healthchecks.io (gratis) o Better Stack, creá dos checks:
 Ponelas en el servicio scheduler (o en el web mientras `SCHEDULER_EN_WEB=1`). El respaldo solo hace ping
 si salió bien, incluida la copia externa (obligatoria en producción salvo `RESPALDO_PERMITIR_SOLO_LOCAL=true`).
 
-### 7. Worker (opcional, cuando haya trabajos en cola)
+### 7. Worker (obligatorio con la transcripción de audio)
 
-Hoy las notificaciones son síncronas y nadie encola trabajos, así que el worker no es necesario todavía.
-Cuando se agregue algo encolado (por ejemplo la transcripción de audio):
+Las notificaciones son síncronas, pero la **transcripción automática de partituras** se encola:
+`Transcripciones::pedir()` despacha `TranscribirAudio` a la cola `database`. Si `TRANSCRIPTOR_URL` está
+definida y no hay worker, los pedidos quedan «pendiente» para siempre (la tabla `jobs` crece y nadie la
+consume). Sin `TRANSCRIPTOR_URL` la función está apagada y el worker no hace falta.
+
+`php artisan chilinga:diagnose` (corre en cada deploy desde `start.sh`) avisa con severidad alta si hay
+trabajos disponibles hace más de 10 minutos sin tomar: casi siempre significa que falta este servicio
+o que está caído.
+
+Para crearlo:
 
 1. New → mismo repo → nombre `worker`; Config-as-code: `/railway.worker.toml`
    (`restartPolicyType = "ALWAYS"`: `queue:work` se recicla solo cada hora).
