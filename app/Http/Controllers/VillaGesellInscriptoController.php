@@ -4,9 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Domain\VillaGesell\VillaGesellAdmin;
 use App\Models\Alumno;
-use App\Models\Bloque;
-use App\Models\Profesor;
-use App\Models\Sede;
 use App\Models\VillaGesellInscripto;
 use App\Services\VillaGesellGiraService;
 use Illuminate\Http\JsonResponse;
@@ -40,9 +37,7 @@ class VillaGesellInscriptoController extends Controller
     {
         $config = $this->gira->config();
         $alumnos = $this->alumnosDisponibles();
-        $sedes = Sede::query()->where('activo', true)->orderBy('nombre')->get();
-        $bloques = Bloque::query()->with(['sede', 'profesor'])->where('activo', true)->orderBy('nombre')->get();
-        $profesores = Profesor::query()->where('activo', true)->orderBy('nombre')->get();
+        ['sedes' => $sedes, 'bloques' => $bloques, 'profesores' => $profesores] = app(VillaGesellAdmin::class)->opcionesAltaRapida(request()->user());
         $inscripto = app(VillaGesellAdmin::class)->nuevaInscripcion();
 
         return view('villa-gesell.inscriptos.create', compact('alumnos', 'config', 'inscripto', 'sedes', 'bloques', 'profesores'));
@@ -147,9 +142,7 @@ class VillaGesellInscriptoController extends Controller
         $inscripto->load('alumno');
         $config = $this->gira->config();
         $alumnos = $this->alumnosDisponibles($inscripto->alumno_id);
-        $sedes = Sede::query()->where('activo', true)->orderBy('nombre')->get();
-        $bloques = Bloque::query()->with(['sede', 'profesor'])->where('activo', true)->orderBy('nombre')->get();
-        $profesores = Profesor::query()->where('activo', true)->orderBy('nombre')->get();
+        ['sedes' => $sedes, 'bloques' => $bloques, 'profesores' => $profesores] = app(VillaGesellAdmin::class)->opcionesAltaRapida(request()->user());
 
         return view('villa-gesell.inscriptos.edit', compact('inscripto', 'alumnos', 'config', 'sedes', 'bloques', 'profesores'));
     }

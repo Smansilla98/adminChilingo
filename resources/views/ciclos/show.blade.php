@@ -72,7 +72,7 @@
                 <li>{{ ['cuotas' => 'Cuotas', 'academico' => 'Académico', 'reinscripcion' => 'Reinscripción'][$mod->clave] ?? $mod->clave }}: del {{ $mod->inicio->format('d/m/Y') }} al {{ $mod->fin->format('d/m/Y') }}</li>
             @endforeach
         </ul>
-        @can('cuotas.create')
+        @if($puedeGenerarCuotas)
             <h2 class="h6 mt-3">Generar cuotas del ciclo</h2>
             <p class="small text-muted">Crea las cuotas de marzo a febrero para cada bloque activo que no las tenga. Las cuotas que ya existen no se tocan.</p>
             <form method="POST" action="{{ route('ciclos.cuotas', $ciclo) }}" class="row g-2 align-items-end">
@@ -80,8 +80,8 @@
                 <div class="col-sm-6"><label class="form-label small" for="monto">Monto base</label><input id="monto" type="number" step="0.01" min="0" name="monto" class="form-control" required></div>
                 <div class="col-12"><button class="btn btn-outline-primary">Generar cuotas que falten</button></div>
             </form>
-        @endcan
-        @can('cuotas.update')
+        @endif
+        @if($puedeCambiarMontos)
             <h2 class="h6 mt-4">Valor de las cuotas del ciclo</h2>
             <p class="small text-muted">Cambia el monto de las cuotas de marzo a febrero que ya existen. Primero mirá la vista previa. Los pagos ya registrados no se tocan. Si dejás vacío el monto de un bloque, usa el monto base.</p>
             <form method="POST" action="{{ route('ciclos.montos', $ciclo) }}">
@@ -119,7 +119,7 @@
                     </tbody>
                 </table>
             @endif
-        @endcan
+        @endif
     </div>
 </div>
 <a href="{{ route('ciclos.index') }}">Volver a ciclos</a>

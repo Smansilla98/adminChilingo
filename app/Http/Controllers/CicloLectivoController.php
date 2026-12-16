@@ -41,6 +41,7 @@ class CicloLectivoController extends Controller
 
     public function show(Request $request, CicloLectivo $ciclo, CicloLectivoService $servicio): View
     {
+        $acceso = $request->user()->acceso();
         $estado = in_array($request->query('estado'), [Reinscripcion::PENDIENTE, Reinscripcion::CONFIRMADA, Reinscripcion::BAJA], true)
             ? $request->query('estado') : null;
 
@@ -56,7 +57,12 @@ class CicloLectivoController extends Controller
             'estado' => $estado,
             'calendario' => CalendarioAcademico::para($ciclo),
             'modulos' => $ciclo->modulos()->orderBy('id')->get(),
-            'bloques' => Bloque::query()->where('activo', true)->with('sede:id,nombre')->orderBy('nombre')->get(['id', 'nombre', 'sede_id']),
+            // Sólo los bloques dentro de su alcance (el servidor igual exige alcance global para tocar montos).
+            'bloques' => $acceso->alcance('cuotas.update')->aplicarBloques(Bloque::query()->where('activo', true))
+                ->with('sede:id,nombre')->orderBy('nombre')->get(['id', 'nombre', 'sede_id']),
+            // Mismas reglas que CuotasDelCicloService::generar / actualizarMonto.
+            'puedeGenerarCuotas' => $acceso->puedeGlobal('cuotas.create'),
+            'puedeCambiarMontos' => $acceso->puedeGlobal('cuotas.update'),
         ]);
     }
 

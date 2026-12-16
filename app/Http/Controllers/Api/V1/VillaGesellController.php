@@ -41,8 +41,11 @@ class VillaGesellController extends Controller
         return response()->json(['config' => $this->presentador->config($this->gira->config()), 'plan' => $this->gira->plan()]);
     }
 
-    public function catalogo(): JsonResponse
+    public function catalogo(Request $request): JsonResponse
     {
+        // Mismas opciones acotadas que el alta rápida web.
+        ['sedes' => $sedes, 'bloques' => $bloques, 'profesores' => $profesores] = $this->admin->opcionesAltaRapida($request->user());
+
         return response()->json([
             'estados_pago' => VillaGesellInscripto::ESTADOS_PAGO,
             'talles' => array_keys(VillaGesellInscripto::TALLES),
@@ -51,10 +54,10 @@ class VillaGesellController extends Controller
             'categorias_insumo' => VillaGesellInsumo::CATEGORIAS,
             'tipos_gasto' => VillaGesellGasto::TIPOS,
             'modos_gasto' => VillaGesellGasto::MODOS,
-            'sedes' => Sede::query()->where('activo', true)->orderBy('nombre')->get(['id', 'nombre']),
-            'bloques' => Bloque::query()->where('activo', true)->with(['sede:id,nombre', 'profesor:id,nombre'])->orderBy('nombre')->get()
+            'sedes' => $sedes->map(fn (Sede $s) => ['id' => $s->id, 'nombre' => $s->nombre])->values(),
+            'bloques' => $bloques
                 ->map(fn (Bloque $b) => ['id' => $b->id, 'nombre' => $b->nombre, 'sede' => $b->sede?->nombre, 'profesor' => $b->profesor?->nombre])->values(),
-            'profesores' => Profesor::query()->where('activo', true)->orderBy('nombre')->get(['id', 'nombre']),
+            'profesores' => $profesores->map(fn (Profesor $p) => ['id' => $p->id, 'nombre' => $p->nombre])->values(),
         ]);
     }
 
