@@ -167,10 +167,11 @@ Route::middleware(['auth:sanctum', 'activo', 'clave', 'throttle:api'])->group(fu
         Route::get('compras/plan', [CompraController::class, 'plan'])->name('compras.plan');
         Route::get('compras', [CompraController::class, 'index'])->name('compras.index');
         Route::get('compras/{orden}', [CompraController::class, 'show'])->whereNumber('orden')->name('compras.show');
+        // Cambio de estado: aprobar/rechazar/recibir exige compras.approve y el resto compras.create (CompraService).
+        Route::post('compras/{orden}/estado', [CompraController::class, 'estado'])->whereNumber('orden')->middleware('permiso:compras.create|compras.approve')->name('compras.estado');
         Route::middleware('permiso:compras.create')->group(function () {
             Route::post('compras', [CompraController::class, 'store'])->name('compras.store');
             Route::put('compras/{orden}', [CompraController::class, 'update'])->whereNumber('orden')->name('compras.update');
-            Route::post('compras/{orden}/estado', [CompraController::class, 'estado'])->whereNumber('orden')->name('compras.estado');
             Route::delete('compras/{orden}', [CompraController::class, 'destroy'])->whereNumber('orden')->name('compras.destroy');
         });
     });

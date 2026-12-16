@@ -139,7 +139,8 @@ class CompraController extends Controller
             'acciones' => $detalle ? [
                 'editar' => $puedeCrear,
                 'eliminar' => $puedeCrear,
-                'estados_posibles' => $puedeCrear ? array_values(array_filter(array_keys(OrdenCompra::ESTADOS), fn ($e) => $e !== $o->estado && ($puedeAprobar || ! in_array($e, ['aprobada', 'recibida'], true)))) : [],
+                'estados_posibles' => array_values(array_filter(array_keys(OrdenCompra::ESTADOS), fn ($e) => $e !== $o->estado
+                    && (CompraService::esDecision((string) $o->estado, $e) ? $puedeAprobar : $puedeCrear))),
             ] : null,
         ];
     }

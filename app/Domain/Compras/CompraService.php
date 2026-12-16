@@ -10,8 +10,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Órdenes de compra (web y API). Se operan dentro de la sede con `compras.create`;
- * pasar una orden a aprobada o recibida es una decisión de gasto y requiere
- * `compras.approve` en esa sede.
+ * las decisiones de gasto (aprobar, rechazar una orden enviada, darla por recibida)
+ * requieren `compras.approve` en esa sede, y para eso no hace falta `compras.create`
+ * (tesorería aprueba pero no arma órdenes).
  */
 class CompraService
 {
@@ -78,17 +79,38 @@ class CompraService
         });
     }
 
-    /** Cambiar solo el estado (enviar, aprobar, recibir, cancelar). */
+    /**
+     * Cambiar solo el estado. Aprobar, rechazar (enviada → cancelada) o recibir exige
+     * compras.approve; el resto (enviar, volver a borrador, cancelar un borrador) compras.create.
+     * El estado actual se lee bajo lock para que dos decisiones simultáneas no se pisen.
+     */
     public function cambiarEstado(OrdenCompra $orden, string $estado, User $por): OrdenCompra
     {
         if (! array_key_exists($estado, OrdenCompra::ESTADOS)) {
             throw ValidationException::withMessages(['estado' => 'Estado inválido.']);
         }
-        $this->asegurarAlcance($por, 'compras.create', (int) $orden->sede_id);
-        $this->asegurarAprobacion($por, $orden, $estado, (int) $orden->sede_id);
-        $orden->update(['estado' => $estado]);
 
-        return $orden;
+        DB::transaction(function () use ($orden, $estado, $por) {
+            $fila = OrdenCompra::query()->whereKey($orden->id)->lockForUpdate()->firstOrFail();
+            $this->asegurarAlcance($por, $this->permisoParaEstado($fila->estado, $estado), (int) $fila->sede_id);
+            if ($fila->estado !== $estado) {
+                $fila->update(['estado' => $estado]);
+            }
+        });
+
+        return $orden->refresh();
+    }
+
+    /** ¿Es una decisión de gasto (aprobar, rechazar o recibir)? */
+    public static function esDecision(string $actual, string $nuevo): bool
+    {
+        return $actual !== $nuevo
+            && (in_array($nuevo, ['aprobada', 'recibida'], true) || ($nuevo === 'cancelada' && $actual === 'enviada'));
+    }
+
+    public function permisoParaEstado(string $actual, string $nuevo): string
+    {
+        return self::esDecision($actual, $nuevo) ? 'compras.approve' : 'compras.create';
     }
 
     public function eliminar(OrdenCompra $orden, User $por): void
@@ -114,8 +136,10 @@ class CompraService
 
     private function asegurarAprobacion(User $user, ?OrdenCompra $orden, string $nuevo, int $sedeId): void
     {
-        $cambia = $orden === null || $orden->estado !== $nuevo;
-        if ($cambia && in_array($nuevo, ['aprobada', 'recibida'], true) && ! $user->acceso()->puedeEnSede('compras.approve', $sedeId)) {
+        $esDecision = $orden === null
+            ? in_array($nuevo, ['aprobada', 'recibida'], true)
+            : self::esDecision((string) $orden->estado, $nuevo);
+        if ($esDecision && ! $user->acceso()->puedeEnSede('compras.approve', $sedeId)) {
             abort(403, 'Aprobar una orden de compra requiere permiso de aprobación.');
         }
     }

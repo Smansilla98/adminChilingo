@@ -12,7 +12,29 @@
     <x-slot:actions>
         <x-ito.status :tone="$tonoEstado[$orden->estado] ?? 'neutral'" :label="\App\Models\OrdenCompra::ESTADOS[$orden->estado] ?? $orden->estado" />
         <a href="{{ route('ordenes-compra.index') }}" class="btn btn-outline-secondary">Volver</a>
-        <a href="{{ route('ordenes-compra.edit', $orden) }}" class="btn btn-primary"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</a>
+        @if($puedeAprobar ?? false)
+            @if($orden->estado === 'enviada')
+                <form method="POST" action="{{ route('ordenes-compra.estado', $orden) }}" class="d-inline">
+                    @csrf
+                    <input type="hidden" name="estado" value="aprobada">
+                    <button class="btn btn-success"><i class="bi bi-check2" aria-hidden="true"></i> Aprobar</button>
+                </form>
+                <form method="POST" action="{{ route('ordenes-compra.estado', $orden) }}" class="d-inline" data-confirm="¿Rechazar la orden #{{ $orden->id }}? Queda cancelada.">
+                    @csrf
+                    <input type="hidden" name="estado" value="cancelada">
+                    <button class="btn btn-outline-danger"><i class="bi bi-x-lg" aria-hidden="true"></i> Rechazar</button>
+                </form>
+            @elseif($orden->estado === 'aprobada')
+                <form method="POST" action="{{ route('ordenes-compra.estado', $orden) }}" class="d-inline">
+                    @csrf
+                    <input type="hidden" name="estado" value="recibida">
+                    <button class="btn btn-outline-success"><i class="bi bi-box-seam" aria-hidden="true"></i> Marcar recibida</button>
+                </form>
+            @endif
+        @endif
+        @if($puedeEditar ?? true)
+            <a href="{{ route('ordenes-compra.edit', $orden) }}" class="btn btn-primary"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</a>
+        @endif
     </x-slot:actions>
 
     <x-ito.facts>
