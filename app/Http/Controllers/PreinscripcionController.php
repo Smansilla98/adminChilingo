@@ -16,15 +16,21 @@ class PreinscripcionController extends Controller
         $estado = in_array($request->query('estado'), [Preinscripcion::PENDIENTE, Preinscripcion::APROBADA, Preinscripcion::RECHAZADA], true)
             ? $request->query('estado') : Preinscripcion::PENDIENTE;
 
-        $preinscripciones = Preinscripcion::query()->with(['sede', 'bloque'])
-            ->where('estado', $estado)->latest('id')->paginate(30)->withQueryString();
+        $query = Preinscripcion::query()->with(['sede', 'bloque'])->where('estado', $estado);
+        PreinscripcionService::filtrarPorAlcance($query, $request->user());
+        $preinscripciones = $query->latest('id')->paginate(30)->withQueryString();
 
         return view('preinscripciones.index', ['preinscripciones' => $preinscripciones, 'estado' => $estado]);
     }
 
-    public function show(Preinscripcion $preinscripcion): View
+    public function show(Request $request, Preinscripcion $preinscripcion, PreinscripcionService $servicio): View
     {
-        return view('preinscripciones.show', ['p' => $preinscripcion->load(['sede', 'bloque'])]);
+        abort_unless($request->user()->acceso()->puedeEnSede('alumnos.view', (int) $preinscripcion->sede_id), 403);
+
+        return view('preinscripciones.show', [
+            'p' => $preinscripcion->load(['sede', 'bloque']),
+            'puedeResolver' => $servicio->puedeResolver($request->user(), $preinscripcion),
+        ]);
     }
 
     public function aprobar(Request $request, Preinscripcion $preinscripcion, PreinscripcionService $servicio): RedirectResponse

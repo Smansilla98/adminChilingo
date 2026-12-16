@@ -92,10 +92,10 @@ class PreinscripcionPasosService
         ];
 
         $enviados = 0;
-        foreach ($this->equipo() as $user) {
+        foreach ($this->equipo((int) $pre->sede_id) as $user) {
             $resultado = app(NotificacionService::class)->enviar(
                 $user,
-                'preinscripcion:'.$pre->id.':paso:'.$paso,
+                'preinscripcion:'.$pre->id.':paso:'.$paso.':'.$user->id,
                 $contenido,
                 ['interna', 'mail'],
             );
@@ -136,11 +136,19 @@ class PreinscripcionPasosService
         return $lineas;
     }
 
-    /** Quienes reciben los avisos: cuentas activas con permiso para inscribir alumnos. @return list<User> */
-    private function equipo(): array
+    /**
+     * Quienes reciben los avisos: cuentas activas con alumnos.create en la sede de la preinscripción.
+     * Los permisos se resuelven por usuario (roles derivados, asignaciones, legacy), así que no hay un
+     * filtro SQL equivalente: se recorre por tandas (lazyById) en vez de cargar todas las cuentas.
+     *
+     * @return iterable<User>
+     */
+    private function equipo(int $sedeId): iterable
     {
-        return User::query()->where('activo', true)->get()
-            ->filter(fn (User $u) => $u->acceso()->puede('alumnos.create'))
-            ->values()->all();
+        foreach (User::query()->where('activo', true)->lazyById(200) as $user) {
+            if ($user->acceso()->puedeEnSede('alumnos.create', $sedeId)) {
+                yield $user;
+            }
+        }
     }
 }
