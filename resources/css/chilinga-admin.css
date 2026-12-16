@@ -3050,3 +3050,30 @@ html.ito-contrast a:not(.btn):not(.side-link):not(.dropdown-item) { text-decorat
 a.modulo-card-abrir, a.modulo-card-abrir:hover { text-decoration: none; color: var(--text); }
 a.modulo-card-abrir .modulo-card-titulo, a.modulo-card-abrir .modulo-card-resumen, a.modulo-card-abrir .modulo-card-entrar { text-decoration: none; }
 .modulo-card-top .modulo-estado { max-width: 62%; white-space: normal; line-height: 1.25; text-align: right; }
+
+/* ── Móvil y táctil (≤768px) ──────────────────────────────────────────────
+   - Inputs a 16px: iOS no hace zoom al enfocar.
+   - Botones con área táctil de 44px (también los .btn-sm).
+   - Ningún texto por debajo de 12px. */
+@media (max-width: 768px) {
+  .form-control, .form-select, .topbar-search-input, textarea { font-size: 16px; }
+  .form-control-sm, .form-select-sm { font-size: 16px; min-height: 44px; }
+  .btn, .btn-sm { min-height: 44px; }
+  .btn-sm.btn-icon { width: auto; min-width: 44px; }
+
+  .ito-eyebrow, .hub-eyebrow, .top-kicker,
+  .sidebar-brand-sub,
+  .side-link-badge, .side-link-count,
+  .nav-group-btn,
+  .icon-btn-dot,
+  .topbar-search-kbd, .topbar-search-group,
+  .topbar-user-role,
+  .notif-item-time,
+  .ito-table.ito-table--cards td::before,
+  .dropdown-header,
+  .agenda-date-m,
+  .prof-kpi .l,
+  .asist-legend i,
+  .asist-chip-texto { font-size: 12px; }
+  .badge { --bs-badge-font-size: 12px; }
+}

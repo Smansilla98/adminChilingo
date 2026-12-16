@@ -470,3 +470,8 @@ a.modulo-card .modulo-card-titulo, a.modulo-card .modulo-card-resumen, a.modulo-
   .recordatorio-chatbot { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }
   .recordatorio-chat-fab { width: 2.75rem; height: 2.75rem; font-size: 1.1rem; }
 }
+
+/* Móvil: ningún texto por debajo de 12px (ver chilinga-admin.css). */
+@media (max-width: 768px) {
+  .nav-group-btn, .recordatorio-chat-badge { font-size: 12px; }
+}

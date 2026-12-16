@@ -593,3 +593,8 @@ body.biblio-modal-open { overflow: hidden; }
   color: var(--muted-2);
   font-size: 13px;
 }
+
+/* Móvil: ningún texto por debajo de 12px. */
+@media (max-width: 768px) {
+  .biblio-brand small, .biblio-eyebrow, .biblio-card-type, .biblio-card-tags a, .biblio-card-meta { font-size: 12px; }
+}

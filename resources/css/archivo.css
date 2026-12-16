@@ -79,7 +79,7 @@ main:focus { outline: none; }
 }
 .ar-top.is-solido { background: rgba(14, 13, 12, .94); border-bottom: 1px solid var(--ar-linea); backdrop-filter: blur(8px); }
 .ar-marca { display: flex; align-items: baseline; gap: 8px; text-decoration: none; white-space: nowrap; }
-@media (max-width: 400px) { .ar-marca__nombre { letter-spacing: .1em; font-size: 11px; } .ar-nav { gap: 14px; } }
+@media (max-width: 400px) { .ar-marca__nombre { letter-spacing: .1em; font-size: 12px; } .ar-nav { gap: 14px; } }
 .ar-marca__nombre { font: 600 13px/1 var(--ar-sans); letter-spacing: .2em; text-transform: uppercase; }
 .ar-marca__sep { color: var(--ar-acento); }
 .ar-marca__seccion { font: italic 400 21px/1 var(--ar-serif); }
