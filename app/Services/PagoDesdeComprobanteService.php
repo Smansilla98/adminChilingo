@@ -24,6 +24,27 @@ class PagoDesdeComprobanteService
      */
     public function aprobar(ComprobanteCuotaAlumno $comprobante, ?int $userId, bool $liquidarProfesor = true): array
     {
+        // Comprobante y cuotas bloqueados antes de calcular saldos (igual que RegistroPagoService):
+        // dos aprobaciones simultáneas, o una aprobación y un pago manual, no cobran dos veces.
+        $resultado = DB::transaction(function () use ($comprobante, $userId, $liquidarProfesor) {
+            $bloqueado = ComprobanteCuotaAlumno::query()->lockForUpdate()->find($comprobante->id);
+            if (! $bloqueado) {
+                throw new RuntimeException('El comprobante ya no existe.');
+            }
+
+            return $this->aprobarBloqueado($bloqueado, $userId, $liquidarProfesor);
+        });
+        $comprobante->setRawAttributes($resultado['comprobante']->getAttributes(), true);
+        unset($resultado['comprobante']);
+
+        return $resultado;
+    }
+
+    /**
+     * @return array{pago: Pago, omitidas: int, mensaje: string, comprobante: ComprobanteCuotaAlumno}
+     */
+    private function aprobarBloqueado(ComprobanteCuotaAlumno $comprobante, ?int $userId, bool $liquidarProfesor): array
+    {
         $comprobante->loadMissing(['items.cuota.bloque.sede', 'items.cuota.sede', 'alumno', 'items.bloque']);
 
         if ($comprobante->pago_id) {
@@ -35,6 +56,8 @@ class PagoDesdeComprobanteService
 
         $alumnoId = (int) $comprobante->alumno_id;
         $this->engancharPagosExtra($comprobante);
+        $cuotaIds = $comprobante->items->pluck('cuota_id')->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+        Cuota::query()->whereIn('id', $cuotaIds ?: [0])->lockForUpdate()->get();
         $lineas = [];
         $netos = [];
         $omitidas = 0;
@@ -150,6 +173,7 @@ class PagoDesdeComprobanteService
             'pago' => $pago,
             'omitidas' => $omitidas,
             'mensaje' => $mensaje,
+            'comprobante' => $comprobante,
         ];
     }
 
