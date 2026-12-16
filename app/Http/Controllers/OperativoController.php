@@ -22,7 +22,6 @@ class OperativoController extends Controller
         $acceso = $user->acceso();
         // Cuotas pendientes: alcance de cuotas.view (null = toda la escuela).
         $filtroSedes = $ambito->idsPara($user, 'cuotas.view');
-        $esAdmin = $acceso->puedeGlobal('cuotas.view');
 
         $comprobantes = collect();
         if (Schema::hasTable('comprobantes_cuota_alumnos')) {
@@ -105,7 +104,12 @@ class OperativoController extends Controller
             'comprobantes' => $comprobantes,
             'asistenciasHoy' => $asistenciasHoy,
             'cuotasPendientes' => $cuotasPendientes,
-            'esAdmin' => $esAdmin || $filtroSedes !== null,
+            // La sección de cuotas sólo para quien puede verlas (global o en sus sedes; el
+            // listado ya viene filtrado). Antes `$filtroSedes !== null` la mostraba vacía a
+            // cualquiera sin alcance global, por ejemplo al profesor.
+            'verCuotas' => $puedeVerCuotas,
+            // Mismo criterio que la ruta de cierre de mes.
+            'puedeCierreMes' => $acceso->puedeGlobal('facturacion.view'),
         ]);
     }
 

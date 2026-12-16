@@ -15,6 +15,8 @@ use App\Models\VillaGesellInscripto;
 use App\Models\VillaGesellInsumo;
 use App\Models\VillaGesellTocada;
 use App\Services\VillaGesellGiraService;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -199,6 +201,31 @@ class VillaGesellAdmin
         return $datos;
     }
 
+    /**
+     * Opciones del alta rápida de alumno: sólo sedes y bloques donde puede dar de alta
+     * alumnos (misma regla que VillaGesellAdmin::altaRapidaAlumno) y, sin alcance global,
+     * los profesores que dan clase o están asignados en esas sedes. El servidor valida igual.
+     *
+     * @return array{sedes: Collection<int, Sede>, bloques: Collection<int, Bloque>, profesores: Collection<int, Profesor>}
+     */
+    public function opcionesAltaRapida(User $user): array
+    {
+        $alcance = $user->acceso()->alcance('alumnos.create');
+        $sedes = $alcance->aplicarPorSede(Sede::query()->where('activo', true), 'id')->orderBy('nombre')->get();
+        $bloques = $alcance->aplicarPorSede(Bloque::query()->with(['sede', 'profesor'])->where('activo', true))->orderBy('nombre')->get();
+
+        $profesores = Profesor::query()->where('activo', true)->orderBy('nombre');
+        if (! $alcance->esGlobal()) {
+            $sedeIds = $sedes->pluck('id')->all() ?: [0];
+            $profesores->where(fn ($q) => $q
+                ->whereIn('id', Bloque::query()->where('activo', true)->whereIn('sede_id', $sedeIds)->whereNotNull('profesor_id')->select('profesor_id'))
+                ->orWhereHas('bloques', fn ($b) => $b->where('bloques.activo', true)->whereIn('bloques.sede_id', $sedeIds))
+                ->orWhereIn('id', DB::table('profesor_sede')->whereIn('sede_id', $sedeIds)->select('profesor_id')));
+        }
+
+        return ['sedes' => $sedes, 'bloques' => $bloques, 'profesores' => $profesores->get()];
+    }
+
     /** @return array<string, mixed> */
     public function reglasAlumnoRapido(): array
     {
@@ -223,7 +250,10 @@ class VillaGesellAdmin
     public function altaRapidaAlumno(array $datos, User $por): array
     {
         if ($existente = $this->personas->alumnoPorDni($datos['dni'] ?? null)) {
-            throw ValidationException::withMessages(['dni' => "Ese DNI ya está cargado en el padrón ({$existente->nombre_apellido})."]);
+            // El nombre sólo si la ficha está dentro de lo que puede ver: si no, el DNI
+            // serviría para averiguar quién es alumno en otra sede.
+            $quien = $por->can('view', $existente) ? " ({$existente->nombre_apellido})" : '';
+            throw ValidationException::withMessages(['dni' => "Ese DNI ya está cargado en el padrón{$quien}."]);
         }
         $bloque = ! empty($datos['bloque_id']) ? Bloque::query()->with('profesor')->find((int) $datos['bloque_id']) : null;
         if ($bloque && empty($datos['sede_id']) && $bloque->sede_id) {
