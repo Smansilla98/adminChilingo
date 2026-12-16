@@ -127,3 +127,15 @@ it('con el token lejos de vencer no lo renueva', async () => {
   expect(await screen.findByText('adentro')).toBeTruthy();
   expect(llamadas).toHaveLength(0);
 });
+
+it('al salir olvida el contexto elegido para que la próxima cuenta no lo herede', async () => {
+  mockGuardado.set('ito.token', 't1').set('ito.usuario_id', '5').set('ito.contexto', 'profesor:3');
+  simularApi({ 'POST auth/logout': { ok: true } });
+  await montar();
+  expect(await screen.findByText('adentro')).toBeTruthy();
+  expect(auth.contexto).toBe('profesor:3');
+
+  await act(() => auth.salir());
+  expect(mockGuardado.has('ito.contexto')).toBe(false);
+  expect(auth.contexto).toBeNull();
+});
