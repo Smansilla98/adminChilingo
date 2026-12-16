@@ -29,6 +29,9 @@ class PagoDesdeComprobanteService
         if ($comprobante->pago_id) {
             throw new RuntimeException('Este comprobante ya tiene un pago asociado.');
         }
+        if (in_array($comprobante->estado, ['cancelado', 'devuelto'], true)) {
+            throw new RuntimeException('Este pago fue cancelado o devuelto por Mercado Pago: no se puede aprobar.');
+        }
 
         $alumnoId = (int) $comprobante->alumno_id;
         $this->engancharPagosExtra($comprobante);

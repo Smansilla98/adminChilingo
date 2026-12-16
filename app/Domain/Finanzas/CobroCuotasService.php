@@ -2,12 +2,14 @@
 
 namespace App\Domain\Finanzas;
 
+use App\Domain\Notificaciones\Avisos;
 use App\Models\Alumno;
 use App\Models\Auditoria;
 use App\Models\Bloque;
 use App\Models\ComprobanteCuotaAlumno;
 use App\Models\ComprobanteCuotaAlumnoItem;
 use App\Models\Cuota;
+use App\Models\Pago;
 use App\Models\PagoDetalle;
 use App\Models\Sede;
 use App\Models\User;
@@ -251,6 +253,48 @@ class CobroCuotasService
         $this->validarMedio($medio);
         $elegidas = array_values(array_unique(array_map('intval', $cuotaIds)));
         $montos = collect($montos)->mapWithKeys(fn ($v, $k) => [(int) $k => $v])->all();
+
+        // El chequeo de «pago en curso» va dentro de la transacción, con el alumno y las cuotas
+        // bloqueados: dos pestañas que inician a la vez no crean dos pagos por las mismas cuotas.
+        return DB::transaction(function () use ($por, $alumno, $elegidas, $montos, $medio) {
+            Alumno::query()->whereKey($alumno->id)->lockForUpdate()->first();
+            Cuota::query()->whereIn('id', $elegidas ?: [0])->lockForUpdate()->get();
+
+            $lineas = $this->lineasParaIniciar($alumno, $elegidas, $montos);
+
+            $comprobante = ComprobanteCuotaAlumno::create([
+                'alumno_id' => $alumno->id,
+                'sede_id' => app(ComprobanteService::class)->sedeDelAlumno($alumno) ?: null,
+                'fecha_pago' => now()->toDateString(),
+                'monto_total' => round(array_sum(array_column($lineas, 'monto')), 2),
+                'estado' => 'esperando_pago',
+                'origen' => $medio,
+                'referencia' => $this->nuevaReferencia(),
+                'notas' => $medio === 'mercadopago' ? 'Pago iniciado con Mercado Pago.' : 'Pago iniciado por transferencia.',
+                'cargado_por_user_id' => $por->id,
+            ]);
+            foreach ($lineas as $linea) {
+                ComprobanteCuotaAlumnoItem::create([
+                    'comprobante_cuota_alumno_id' => $comprobante->id,
+                    'cuota_id' => $linea['cuota_id'],
+                    'bloque_id' => $linea['bloque_id'],
+                    'monto' => $linea['monto'],
+                ]);
+            }
+
+            return $comprobante;
+        });
+    }
+
+    /**
+     * Valida las cuotas elegidas contra lo pendiente (sin pago en curso) y arma las líneas.
+     *
+     * @param  list<int>  $elegidas
+     * @param  array<int, mixed>  $montos
+     * @return list<LineaCobro>
+     */
+    private function lineasParaIniciar(Alumno $alumno, array $elegidas, array $montos): array
+    {
         $pendientes = $this->pendientes($alumno)->keyBy('cuota_id');
         $lineas = [];
         foreach ($elegidas as $id) {
@@ -275,29 +319,7 @@ class CobroCuotasService
             throw ValidationException::withMessages(['cuota_ids' => 'Marcá al menos una cuota.']);
         }
 
-        return DB::transaction(function () use ($por, $alumno, $lineas, $medio) {
-            $comprobante = ComprobanteCuotaAlumno::create([
-                'alumno_id' => $alumno->id,
-                'sede_id' => app(ComprobanteService::class)->sedeDelAlumno($alumno) ?: null,
-                'fecha_pago' => now()->toDateString(),
-                'monto_total' => round(array_sum(array_column($lineas, 'monto')), 2),
-                'estado' => 'esperando_pago',
-                'origen' => $medio,
-                'referencia' => $this->nuevaReferencia(),
-                'notas' => $medio === 'mercadopago' ? 'Pago iniciado con Mercado Pago.' : 'Pago iniciado por transferencia.',
-                'cargado_por_user_id' => $por->id,
-            ]);
-            foreach ($lineas as $linea) {
-                ComprobanteCuotaAlumnoItem::create([
-                    'comprobante_cuota_alumno_id' => $comprobante->id,
-                    'cuota_id' => $linea['cuota_id'],
-                    'bloque_id' => $linea['bloque_id'],
-                    'monto' => $linea['monto'],
-                ]);
-            }
-
-            return $comprobante;
-        });
+        return $lineas;
     }
 
     /** Lleva a Mercado Pago: crea la preferencia y devuelve la URL de pago. */
@@ -344,40 +366,101 @@ class CobroCuotasService
         return $c;
     }
 
-    /** El alumno se arrepintió antes de pagar. */
+    /**
+     * El alumno se arrepintió antes de pagar. Si el pago pasó por Mercado Pago, primero se
+     * pregunta allá: con un pago aprobado o en proceso no se cancela (ni si MP no responde).
+     * El comprobante no se borra: queda «cancelado» (soft delete) y sale de los listados.
+     */
     public function cancelar(ComprobanteCuotaAlumno $c): void
     {
         if (! $c->esperaPago() || $c->pago_id) {
             throw ValidationException::withMessages(['pago' => 'Este pago ya no se puede cancelar.']);
         }
+        if ($c->mp_preference_id) {
+            $this->verificarSinPagoEnMercadoPago($c);
+        }
         DB::transaction(function () use ($c) {
-            Auditoria::registrar('cancelado', $c, [
-                'referencia' => $c->referencia,
-                'monto_total' => (string) $c->monto_total,
-                'items' => $c->items()->get(['cuota_id', 'bloque_id', 'monto', 'anio', 'mes'])->toArray(),
-            ], null);
-            $c->items()->get()->each(fn (ComprobanteCuotaAlumnoItem $i) => $i->delete());
-            $c->delete();
+            $bloqueado = ComprobanteCuotaAlumno::query()->lockForUpdate()->find($c->id);
+            if (! $bloqueado || ! $bloqueado->esperaPago() || $bloqueado->pago_id) {
+                throw ValidationException::withMessages(['pago' => 'Este pago ya no se puede cancelar.']);
+            }
+            Auditoria::registrar('cancelado', $bloqueado, [
+                'referencia' => $bloqueado->referencia,
+                'monto_total' => (string) $bloqueado->monto_total,
+                'items' => $bloqueado->items()->get(['cuota_id', 'bloque_id', 'monto', 'anio', 'mes'])->toArray(),
+            ], ['estado' => 'cancelado']);
+            $bloqueado->forceFill(['estado' => 'cancelado'])->save();
+            $bloqueado->delete();
         });
+        $c->forceFill(['estado' => 'cancelado']);
+    }
+
+    /** Estados de Mercado Pago en los que el dinero ya salió o puede salir: no se cancela. */
+    private const MP_EN_CURSO = ['approved', 'authorized', 'pending', 'in_process', 'in_mediation'];
+
+    private function verificarSinPagoEnMercadoPago(ComprobanteCuotaAlumno $c): void
+    {
+        if (! $this->mercadoPago->configurado()) {
+            // Sin credenciales no hay a quién preguntar ni avisos que puedan llegar.
+            Log::warning('Cancelación de un pago de Mercado Pago sin credenciales configuradas', ['referencia' => $c->referencia]);
+
+            return;
+        }
+        $pagos = $this->mercadoPago->buscarPagosDeReferencia((string) $c->referencia);
+        if ($pagos === null) {
+            throw ValidationException::withMessages(['pago' => 'No pudimos confirmar con Mercado Pago si el pago ya se hizo. Probá cancelar de nuevo en unos minutos.']);
+        }
+        $enCurso = collect($pagos)->first(fn (array $p) => in_array($p['status'] ?? null, self::MP_EN_CURSO, true));
+        if (! $enCurso) {
+            return;
+        }
+        if (($enCurso['status'] ?? null) === 'approved' && isset($enCurso['id'])) {
+            // El aviso no llegó todavía: se registra ya.
+            rescue(fn () => $this->procesarAvisoMercadoPago((string) $enCurso['id']));
+        }
+        throw ValidationException::withMessages(['pago' => 'Tu pago está siendo procesado por Mercado Pago, así que no se puede cancelar. Cuando se acredite, las cuotas quedan registradas solas.']);
     }
 
     /**
      * Aviso de Mercado Pago. Lee el pago desde la API y, si está aprobado y cubre el total,
      * registra el cobro. Se puede llamar varias veces con el mismo pago: registra una sola.
+     * Un segundo pago distinto sobre la misma referencia no se acredita: se alerta.
+     * Devoluciones y contracargos anulan el cobro registrado y se alertan.
      */
     public function procesarAvisoMercadoPago(string $paymentId): ?ComprobanteCuotaAlumno
     {
         $pago = $this->mercadoPago->pago($paymentId);
-        if (! $pago || empty($pago['external_reference'])) {
+        if (! $pago) {
             return null;
         }
+        $estado = $pago['status'] ?? null;
+        $referencia = (string) ($pago['external_reference'] ?? '');
+        $alertas = [];
 
-        return DB::transaction(function () use ($pago, $paymentId) {
-            $c = ComprobanteCuotaAlumno::query()->where('referencia', $pago['external_reference'])->lockForUpdate()->first();
-            if (! $c || $c->pago_id) {
+        $resultado = $referencia === '' ? null : DB::transaction(function () use ($pago, $paymentId, $estado, $referencia, &$alertas) {
+            $c = ComprobanteCuotaAlumno::withTrashed()->where('referencia', $referencia)->lockForUpdate()->first();
+            if (! $c) {
+                return null;
+            }
+            if (in_array($estado, ['refunded', 'charged_back'], true)) {
+                return $this->revertirPagoMercadoPago($c, $paymentId, (string) $estado, $alertas);
+            }
+            if ($estado !== 'approved') {
                 return $c;
             }
-            if (($pago['status'] ?? null) !== 'approved') {
+            if ($c->trashed() || in_array($c->estado, ['cancelado', 'devuelto'], true)) {
+                $alertas[] = ['mp-cancelado:'.$paymentId, 'Mercado Pago: pago aprobado sobre un pago cancelado',
+                    "Llegó el pago {$paymentId} de Mercado Pago por la referencia {$c->referencia}, que estaba ".($c->trashed() ? 'cancelada' : 'devuelta').'. No se registró: revisalo a mano.'];
+
+                return $c;
+            }
+            if ($c->mp_payment_id && (string) $c->mp_payment_id !== $paymentId) {
+                $alertas[] = ['mp-duplicado:'.$paymentId, 'Mercado Pago: pago duplicado',
+                    "La referencia {$c->referencia} ya tenía el pago {$c->mp_payment_id} y llegó otro ({$paymentId}) por $ ".number_format((float) ($pago['transaction_amount'] ?? 0), 2, ',', '.').'. No se acreditó dos veces: revisá si hay que devolverlo.'];
+
+                return $c;
+            }
+            if ($c->pago_id) {
                 return $c;
             }
             $cubre = ($pago['currency_id'] ?? 'ARS') === 'ARS' && (float) ($pago['transaction_amount'] ?? 0) + 0.01 >= (float) $c->monto_total;
@@ -402,6 +485,58 @@ class CobroCuotasService
 
             return $c->fresh();
         });
+
+        if (! $resultado && $estado === 'approved') {
+            $alertas[] = ['mp-sin-comprobante:'.$paymentId, 'Mercado Pago: pago aprobado sin pago iniciado',
+                "Llegó el pago {$paymentId} aprobado por $ ".number_format((float) ($pago['transaction_amount'] ?? 0), 2, ',', '.')
+                .($referencia !== '' ? " con la referencia {$referencia}" : ' sin referencia').', pero no hay ningún pago iniciado con esa referencia. Revisalo a mano.'];
+        }
+        $this->alertar($alertas, $resultado);
+
+        return $resultado;
+    }
+
+    /**
+     * Devolución o contracargo: si el pago devuelto es el que registramos, se anula el cobro
+     * (PagoService) y el comprobante queda «devuelto», para que nadie lo vuelva a aprobar.
+     *
+     * @param  list<array{0: string, 1: string, 2: string}>  $alertas
+     */
+    private function revertirPagoMercadoPago(ComprobanteCuotaAlumno $c, string $paymentId, string $estado, array &$alertas): ComprobanteCuotaAlumno
+    {
+        $que = $estado === 'charged_back' ? 'contracargo' : 'devolución';
+        if ((string) $c->mp_payment_id !== $paymentId) {
+            $alertas[] = ['mp-'.$estado.':'.$paymentId, 'Mercado Pago: '.$que.' de un pago no registrado',
+                "Mercado Pago informa {$que} del pago {$paymentId} (referencia {$c->referencia}), que no es el que se registró. No se tocó ningún cobro."];
+
+            return $c;
+        }
+        if ($c->estado === 'devuelto') {
+            return $c;
+        }
+        $registrado = $c->pago_id ? Pago::query()->find($c->pago_id) : null;
+        if ($registrado instanceof Pago && ! $registrado->estaAnulado()) {
+            app(PagoService::class)->anular($registrado, null, "Devolución/contracargo MP: pago {$paymentId} ({$estado})");
+        }
+        $c->refresh();
+        $c->update([
+            'estado' => 'devuelto',
+            'notas' => trim(($c->notas ?? '')."\nMercado Pago: {$que} del pago {$paymentId}.".($registrado ? " Se anuló el pago #{$registrado->id}." : '')),
+        ]);
+        Log::warning('Mercado Pago: '.$que, ['referencia' => $c->referencia, 'payment_id' => $paymentId, 'pago_anulado' => $registrado?->id]);
+        $alertas[] = ['mp-'.$estado.':'.$paymentId, 'Mercado Pago: '.$que.' de '.$c->referencia,
+            "Mercado Pago informa {$que} del pago {$paymentId} (referencia {$c->referencia}).".($registrado ? " Se anuló el pago #{$registrado->id}: las cuotas vuelven a quedar impagas." : ' No había un cobro registrado.')];
+
+        return $c;
+    }
+
+    /** @param  list<array{0: string, 1: string, 2: string}>  $alertas */
+    private function alertar(array $alertas, ?ComprobanteCuotaAlumno $c): void
+    {
+        foreach ($alertas as [$clave, $titulo, $mensaje]) {
+            Log::warning($titulo, ['detalle' => $mensaje]);
+            rescue(fn () => app(Avisos::class)->alertaAdministracion($clave, $titulo, $mensaje, $c && ! $c->trashed() ? '/comprobantes-cuota-alumnos/'.$c->id : null));
+        }
     }
 
     /**

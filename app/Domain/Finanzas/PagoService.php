@@ -14,8 +14,9 @@ class PagoService
     /**
      * Anula un pago: deja de contar para saldos y reportes, pero queda en el historial.
      * Si provenía de un comprobante del alumno, el comprobante vuelve a "pendiente".
+     * Sin $por, lo anula el sistema (por ejemplo, una devolución de Mercado Pago).
      */
-    public function anular(Pago $pago, User $por, string $motivo): Pago
+    public function anular(Pago $pago, ?User $por, string $motivo): Pago
     {
         if ($pago->estaAnulado()) {
             throw ValidationException::withMessages(['pago' => 'El pago ya estaba anulado.']);
@@ -28,7 +29,7 @@ class PagoService
         return DB::transaction(function () use ($pago, $por, $motivo) {
             $pago->forceFill([
                 'anulado_at' => now(),
-                'anulado_por' => $por->id,
+                'anulado_por' => $por?->id,
                 'motivo_anulacion' => $motivo,
             ])->save();
 
