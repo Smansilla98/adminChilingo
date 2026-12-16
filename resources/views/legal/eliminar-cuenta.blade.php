@@ -41,7 +41,7 @@
 
         <h2>Desde la app</h2>
         <ol>
-            <li>Entrá a la app y abrí la pestaña <strong>Perfil</strong>.</li>
+            <li>Entrá a la app y abrí la pestaña <strong>Yo</strong> (tu perfil).</li>
             <li>Tocá <strong>Eliminar mi cuenta</strong>.</li>
             <li>Escribí tu contraseña y confirmá.</li>
         </ol>

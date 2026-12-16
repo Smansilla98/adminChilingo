@@ -96,9 +96,7 @@ final class EliminacionCuentaService
             $user->dispositivos()->delete();
             $user->recuperacionesClave()->delete();
             $user->notifications()->delete();
-            if (method_exists($user, 'syncRoles')) {
-                $user->syncRoles([]);
-            }
+            $user->syncRoles([]);
             if (Schema::hasTable('password_reset_tokens') && $user->email) {
                 DB::table('password_reset_tokens')->where('email', $user->email)->delete();
             }
