@@ -6,22 +6,12 @@
 ])
 @php
     $tel = trim((string) ($telefono ?? ''));
-    $telDigits = preg_replace('/\D+/', '', $tel);
-    if ($telDigits !== '') {
-        if (str_starts_with($telDigits, '0')) {
-            $telDigits = '54'.ltrim($telDigits, '0');
-        } elseif (strlen($telDigits) === 10) {
-            $telDigits = '54'.$telDigits;
-        }
-    }
     $plainMsg = $mensaje ?: (
         'Hola, te escribimos de La Chilinga'.
         ($nombre ? ' por '.$nombre : '').
         '. Si necesitás enviar el comprobante de cuota: '.route('comprobante-cuota-public.create')
     );
-    $waHref = $telDigits !== ''
-        ? 'https://wa.me/'.$telDigits.'?text='.rawurlencode($plainMsg)
-        : null;
+    $waHref = \App\Services\WhatsAppService::enlace($tel, $plainMsg);
     $mailHref = $email
         ? 'mailto:'.rawurlencode($email).'?subject='.rawurlencode('La Chilinga').'&body='.rawurlencode($plainMsg)
         : null;

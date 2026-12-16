@@ -30,6 +30,13 @@ it.each([
   ['011 15 1234-5678', 'https://wa.me/5491112345678'],
   ['+54 9 223 456-7890', 'https://wa.me/5492234567890'],
   ['2234 15 567890', 'https://wa.me/5492234567890'],
+  ['0223 15 456-7890', 'https://wa.me/5492234567890'],
+  ['+54 11 2345-6789', 'https://wa.me/5491123456789'],
+  ['541123456789', 'https://wa.me/5491123456789'],
+  ['11 15 1534-5678', 'https://wa.me/5491115345678'],
+  ['2345-6789', 'https://wa.me/5491123456789'],
+  ['+598 99 123 456', 'https://wa.me/59899123456'],
+  ['091112345678', 'https://wa.me/5491112345678'],
 ])('WhatsApp de %s', (tel, url) => {
   expect(enlaceWhatsApp(tel)).toBe(url);
 });
@@ -37,4 +44,8 @@ it.each([
 it('sin teléfono no hay WhatsApp', () => {
   expect(enlaceWhatsApp(null)).toBeNull();
   expect(enlaceWhatsApp('123')).toBeNull();
+});
+
+it('WhatsApp con mensaje', () => {
+  expect(enlaceWhatsApp('11 2345-6789', 'Hola che')).toBe('https://wa.me/5491123456789?text=Hola%20che');
 });

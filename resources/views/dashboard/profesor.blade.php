@@ -140,7 +140,6 @@
         <ul class="ito-feed mb-0">
             @foreach($paraContactar as $r)
             @php
-                $tel = $r['alumno']->telefono ? ltrim(\App\Services\WhatsAppService::normalizePhone($r['alumno']->telefono), '+') : null;
                 $nombre = $r['alumno']->nombre_apellido;
                 $texto = 'Hola '.\Illuminate\Support\Str::of($nombre)->before(' ').', te extrañamos en '.$r['bloque']->nombre.'. ¿Está todo bien? Te esperamos en la próxima clase.';
             @endphp
@@ -151,8 +150,9 @@
                     <div class="small text-muted">{{ $r['bloque']->nombre }} · desde el {{ $r['desde']->format('d/m') }}@if($r['ultima_presencia']) · vino por última vez el {{ $r['ultima_presencia']->format('d/m') }}@endif</div>
                 </div>
                 <div class="d-flex gap-2">
-                    @if($tel)
-                    <a class="btn btn-sm btn-success" href="https://wa.me/{{ $tel }}?text={{ rawurlencode($texto) }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i> Escribirle</a>
+                    @php($wa = \App\Services\WhatsAppService::enlace($r['alumno']->telefono, $texto))
+                    @if($wa)
+                    <a class="btn btn-sm btn-success" href="{{ $wa }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i> Escribirle</a>
                     @endif
                     <a class="btn btn-sm btn-outline-secondary" href="{{ route('profesor.alumnos.show', $r['alumno']) }}">Ver ficha</a>
                 </div>

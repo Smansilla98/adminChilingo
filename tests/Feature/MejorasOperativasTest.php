@@ -133,7 +133,7 @@ class MejorasOperativasTest extends TestCase
             ->assertOk()
             ->assertSee('Para contactar')
             ->assertSee('Ana Gómez')
-            ->assertSee('https://wa.me/541155551234', false);
+            ->assertSee('https://wa.me/5491155551234', false);
     }
 
     // ── Revisión de partituras ───────────────────────────────────────────────

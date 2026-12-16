@@ -199,40 +199,68 @@ class WhatsAppService
     }
 
     /**
-     * Normaliza un número para WhatsApp: código país + número sin espacios/guiones.
-     * Si no tiene + ni código país, se asume Argentina (+54).
+     * Normaliza un número para WhatsApp (envíos y links wa.me): +código de país y número, sin separadores.
+     * Los números argentinos salen siempre como +54 9 + área + número (sin 0 ni 15): es el formato que
+     * WhatsApp exige para celulares de Argentina. Sin el 9 el mensaje no llega y el link abre un chat vacío.
+     * Los números con + (o 00) de otro país se respetan.
      */
     public static function normalizePhone(string $phone): string
     {
-        $phone = preg_replace('/[\s\-\(\)]/', '', $phone) ?? '';
-        $phone = preg_replace('/^whatsapp:/i', '', $phone) ?? '';
-        if ($phone === '') {
+        $phone = trim((string) preg_replace('/^whatsapp:/i', '', trim($phone)));
+        $digitos = (string) preg_replace('/\D+/', '', $phone);
+        if ($digitos === '') {
             return '';
         }
-        if (str_starts_with($phone, '+')) {
-            return $phone;
+        $conPrefijo = str_starts_with($phone, '+') || str_starts_with($digitos, '00');
+        if (str_starts_with($digitos, '00')) {
+            $digitos = substr($digitos, 2);
         }
-        // Móvil AR: 9XXXXXXXXX (10) o 9XXXXXXXXXX (11, 9+área+número); opcional 0 inicial.
-        if (preg_match('/^0?9\d{9,10}$/', $phone)) {
-            return '+54'.preg_replace('/^0/', '', $phone);
-        }
-        // CABA con 15: 01115XXXXXXXX o 15XXXXXXXX → +54911XXXXXXXX
-        if (preg_match('/^01115(\d{8})$/', $phone, $m)) {
-            return '+54911'.$m[1];
-        }
-        if (preg_match('/^15(\d{8})$/', $phone, $m)) {
-            return '+54911'.$m[1];
-        }
-        // 011 + 8 dígitos (fijo CABA): evita +011...
-        if (preg_match('/^011(\d{8})$/', $phone, $m)) {
-            return '+5411'.$m[1];
-        }
-        // Ya incluye código de país 54, sin +.
-        if (preg_match('/^54\d{8,13}$/', $phone)) {
-            return '+'.$phone;
+        if ($conPrefijo && ! str_starts_with($digitos, '54')) {
+            return '+'.$digitos;
         }
 
-        return '+54'.$phone;
+        return '+'.self::argentinoParaWhatsApp($digitos);
+    }
+
+    /** Dígitos de un teléfono argentino en formato WhatsApp: 549 + área + número. */
+    public static function argentinoParaWhatsApp(string $digitos): string
+    {
+        $n = $digitos;
+        if (str_starts_with($n, '54') && strlen($n) >= 11) {
+            $n = substr($n, 2);
+        }
+        if (str_starts_with($n, '09') && strlen($n) >= 11) {
+            $n = substr($n, 1);
+        }
+        if (str_starts_with($n, '9') && strlen($n) >= 10) {
+            $n = substr($n, 1);
+        }
+        if (str_starts_with($n, '0')) {
+            $n = substr($n, 1);
+        }
+        if (preg_match('/^15(\d{8})$/', $n, $m)) {
+            // 15 sin característica: celular de CABA/AMBA.
+            $n = '11'.$m[1];
+        } elseif (strlen($n) === 12 && preg_match('/^(\d{2,4}?)15(\d{6,8})$/', $n, $m)) {
+            // Área + 15 + número (11 15 1234-5678, 223 15 456-7890): el 15 no va en el formato internacional.
+            $n = $m[1].$m[2];
+        } elseif (strlen($n) === 8) {
+            // Sin característica: se asume CABA/AMBA.
+            $n = '11'.$n;
+        }
+
+        return '549'.$n;
+    }
+
+    /** Link wa.me listo para abrir (con mensaje opcional); null si no hay teléfono. */
+    public static function enlace(?string $telefono, ?string $mensaje = null): ?string
+    {
+        $numero = ltrim(self::normalizePhone((string) $telefono), '+');
+        if (strlen($numero) < 10) {
+            return null;
+        }
+
+        return 'https://wa.me/'.$numero.($mensaje !== null && $mensaje !== '' ? '?text='.rawurlencode($mensaje) : '');
     }
 
     /**
