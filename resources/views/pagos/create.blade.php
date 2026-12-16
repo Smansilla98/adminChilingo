@@ -36,20 +36,34 @@
 
             <x-ito.form-section title="Cuotas que se pagan" icon="bi-receipt">
                 <div class="row g-3 mb-3">
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label" for="pago-fecha">Fecha del pago</label>
                         <input type="date" id="pago-fecha" name="fecha_pago" class="form-control @error('fecha_pago') is-invalid @enderror" value="{{ old('fecha_pago', $editando ? $pago->fecha_pago->format('Y-m-d') : date('Y-m-d')) }}" required>
                         @error('fecha_pago')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-md-8">
-                        <label class="form-label" for="filtro_bloque_pagos">Mostrar cuotas del bloque</label>
+                    <div class="col-md-5">
+                        <label class="form-label" for="filtro_bloque_pagos">Bloque</label>
                         <select id="filtro_bloque_pagos" class="form-select" aria-describedby="help-filtro-bloque">
                             <option value="">Todos los bloques</option>
-                            @foreach($bloquesFiltro as $b)
-                                <option value="{{ $b->id }}" data-sede-id="{{ $b->sede_id ?? '' }}">{{ $b->nombre }}@if($b->sede) — {{ $b->sede->nombre }}@endif</option>
+                            @foreach($bloquesFiltro->groupBy(fn ($b) => $b->sede->nombre ?? 'Sin sede') as $sedeNombre => $bloquesSede)
+                                <optgroup label="{{ $sedeNombre }}">
+                                    @foreach($bloquesSede as $b)
+                                        <option value="{{ $b->id }}" data-sede-id="{{ $b->sede_id ?? '' }}">{{ $b->nombre }}</option>
+                                    @endforeach
+                                </optgroup>
                             @endforeach
                         </select>
-                        <div id="help-filtro-bloque" class="form-text">Opcional: acota la lista de cuotas de cada línea a ese grupo.</div>
+                        <div id="help-filtro-bloque" class="form-text">Acota las cuotas y los alumnos de cada línea a ese bloque.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="filtro_periodo_pagos">Mes de la cuota</label>
+                        <select id="filtro_periodo_pagos" class="form-select">
+                            <option value="">Todos los meses</option>
+                        </select>
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="filtro_inactivas_pagos">
+                            <label class="form-check-label" for="filtro_inactivas_pagos">Incluir cuotas inactivas</label>
+                        </div>
                     </div>
                 </div>
 
@@ -147,6 +161,9 @@
 (function () {
     const cuotasMeta = JSON.parse(document.getElementById('cuotas-meta-json').textContent || '[]');
     const filtroBloque = document.getElementById('filtro_bloque_pagos');
+    const filtroPeriodo = document.getElementById('filtro_periodo_pagos');
+    const filtroInactivas = document.getElementById('filtro_inactivas_pagos');
+    const MESES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
     const tbody = document.getElementById('lineas-pago-body');
     const btnAdd = document.getElementById('btn-add-linea-pago');
     const montoTotalInp = document.getElementById('monto_total_pago');
@@ -167,7 +184,29 @@
         return { bid: String(filtroBloque.value), sid: String(o && o.dataset ? (o.dataset.sedeId || '') : '') };
     }
 
-    function cuotaVisible(c, fb) {
+    function periodoDe(c) {
+        return c.anio && c.mes ? String(c.anio) + '-' + String(c.mes).padStart(2, '0') : '';
+    }
+
+    // Opciones de «Mes de la cuota» a partir de las cuotas (más recientes primero).
+    if (filtroPeriodo) {
+        const vistos = {};
+        cuotasMeta.forEach(function (c) {
+            const p = periodoDe(c);
+            if (!p || vistos[p]) return;
+            vistos[p] = true;
+            const o = document.createElement('option');
+            o.value = p;
+            o.textContent = (MESES[Number(c.mes)] || c.mes) + ' ' + c.anio;
+            filtroPeriodo.appendChild(o);
+        });
+    }
+
+    function cuotaVisible(c, fb, seleccionada) {
+        // Una cuota inactiva ya elegida (al editar un pago viejo) no desaparece por estar inactiva.
+        const yaElegida = seleccionada && String(c.id) === String(seleccionada);
+        if (!c.activo && !yaElegida && !(filtroInactivas && filtroInactivas.checked)) return false;
+        if (filtroPeriodo && filtroPeriodo.value && periodoDe(c) !== filtroPeriodo.value) return false;
         if (!fb.bid) return true;
         const alc = (c.alcance || 'bloque').trim();
         if (alc === 'general') return true;
@@ -196,7 +235,7 @@
         const prev = selectedId != null ? String(selectedId) : String(select.value || '');
         select.innerHTML = '<option value="">— Elegir cuota —</option>';
         cuotasMeta.forEach(function (c) {
-            if (!cuotaVisible(c, fb)) return;
+            if (!cuotaVisible(c, fb, prev)) return;
             const o = document.createElement('option');
             o.value = String(c.id);
             o.textContent = c.label;
@@ -398,6 +437,8 @@
             const u = new URL(urlApi, window.location.origin);
             u.searchParams.set('cuota_id', cuotaId);
             if (pagoId) u.searchParams.set('pago_id', String(pagoId));
+            const fbAl = filtroBloqueVal();
+            if (fbAl.bid) u.searchParams.set('bloque_id', fbAl.bid);
             const r = await fetch(u.toString(), {
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin',
@@ -414,6 +455,9 @@
                 sa.appendChild(o);
             });
             sa.disabled = lista.length === 0;
+            if (lista.length === 0) {
+                sa.innerHTML = '<option value="">' + (filtroBloqueVal().bid ? 'Nadie de este bloque debe esta cuota' : 'Nadie debe esta cuota') + '</option>';
+            }
             if (preselectAlumnoId) {
                 const ps = String(preselectAlumnoId);
                 if (Array.from(sa.options).some(function (o) { return o.value === ps; })) {
@@ -448,6 +492,7 @@
         if (initial && initial.cuota_id) {
             const sc = tr.querySelector('.linea-cuota');
             const sm = tr.querySelector('.linea-monto');
+            llenarCuotaSelect(sc, initial.cuota_id);
             sc.value = String(initial.cuota_id);
             await cargarAlumnosFila(tr, initial.alumno_id);
             if (sm && initial.monto != null && initial.monto !== '') {
@@ -458,13 +503,20 @@
         actualizarPreviewAbono();
     }
 
-    function refrescarSelectsCuotaTodos() {
+    // Al cambiar los filtros: se rearma la lista de cuotas y, si la cuota sigue, se recargan
+    // sus alumnos con el bloque nuevo (conservando el alumno elegido si sigue en la lista).
+    function refrescarSelectsCuotaTodos(recargarAlumnos) {
         if (!tbody) return;
         tbody.querySelectorAll('tr').forEach(function (tr) {
             const sel = tr.querySelector('.linea-cuota');
+            const sa = tr.querySelector('.linea-alumno');
             const prev = sel.value;
-            llenarCuotaSelect(sel, prev);
-            if (prev && sel.value !== prev) {
+            const prevAlumno = sa ? sa.value : '';
+            llenarCuotaSelect(sel, null);
+            if (prev && Array.from(sel.options).some(function (o) { return o.value === prev; })) {
+                sel.value = prev;
+                if (recargarAlumnos) cargarAlumnosFila(tr, prevAlumno);
+            } else if (prev) {
                 sel.value = '';
                 cargarAlumnosFila(tr, null);
             }
@@ -487,11 +539,14 @@
     }
     if (filtroBloque) {
         filtroBloque.addEventListener('change', function () {
-            refrescarSelectsCuotaTodos();
+            refrescarSelectsCuotaTodos(true);
             actualizarSumaVista();
             actualizarPreviewAbono();
         });
     }
+    [filtroPeriodo, filtroInactivas].forEach(function (el) {
+        if (el) el.addEventListener('change', function () { refrescarSelectsCuotaTodos(false); actualizarSumaVista(); actualizarPreviewAbono(); });
+    });
     if (montoTotalInp) {
         montoTotalInp.addEventListener('input', actualizarSumaVista);
     }

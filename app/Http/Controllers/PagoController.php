@@ -117,25 +117,19 @@ class PagoController extends Controller
                 // mantener collect()
             }
         }
-        $bloquesFiltro = $cuotas
-            ->pluck('bloque')
-            ->filter()
-            ->unique('id')
-            ->sortBy(fn ($b) => $b->nombre)
-            ->values();
-        if ($bloquesFiltro->isEmpty() && Schema::hasColumn('cuotas', 'alcance')) {
-            try {
-                $bloquesQ = Bloque::query()
-                    ->where('activo', true)
-                    ->with('sede')
-                    ->orderBy('nombre');
-                if ($filtroSedes !== null) {
-                    $ambito->aplicarBloques($bloquesQ, $filtroSedes);
-                }
-                $bloquesFiltro = $bloquesQ->get();
-            } catch (\Throwable $e) {
-                $bloquesFiltro = collect();
+        // Todos los bloques activos donde el usuario cobra (no solo los que tienen una cuota propia:
+        // las cuotas generales y de sede también se cobran por bloque).
+        try {
+            $bloquesQ = Bloque::query()->where('activo', true)->with('sede');
+            $filtroCobro = $ambito->idsPara(auth()->user(), RegistroPagoService::permisoCobro(auth()->user()));
+            if ($filtroCobro !== null) {
+                $ambito->aplicarBloques($bloquesQ, $filtroCobro);
             }
+            $bloquesFiltro = $bloquesQ->get()
+                ->sortBy(fn (Bloque $b) => mb_strtolower(($b->sede->nombre ?? '~').' '.$b->nombre))
+                ->values();
+        } catch (\Throwable $e) {
+            $bloquesFiltro = collect();
         }
 
         try {
@@ -156,11 +150,17 @@ class PagoController extends Controller
         $request->validate([
             'cuota_id' => 'required|exists:cuotas,id',
             'pago_id' => 'nullable|integer|exists:pagos,id',
+            'bloque_id' => 'nullable|integer|exists:bloques,id',
         ]);
 
         try {
             $cuota = Cuota::query()->find($request->integer('cuota_id'));
-            $alumnos = $cuota ? $servicio->alumnosParaCuota($cuota, $request->filled('pago_id') ? $request->integer('pago_id') : null, $request->user()) : [];
+            $alumnos = $cuota ? $servicio->alumnosParaCuota(
+                $cuota,
+                $request->filled('pago_id') ? $request->integer('pago_id') : null,
+                $request->user(),
+                $request->filled('bloque_id') ? $request->integer('bloque_id') : null,
+            ) : [];
         } catch (Throwable $e) {
             report($e);
             $alumnos = [];

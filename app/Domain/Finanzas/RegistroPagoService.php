@@ -322,7 +322,7 @@ class RegistroPagoService
                 'nombre' => $c->nombre,
                 'anio' => (int) $c->año,
                 'mes' => $c->mes,
-                'alcance' => $c->alcance ?? 'bloque',
+                'alcance' => $c->alcanceNormalizado(),
                 'bloque_id' => $c->bloque_id,
                 'bloque' => $c->bloque?->nombre,
                 'sede_id' => $c->sede_id,
@@ -341,12 +341,15 @@ class RegistroPagoService
      * Con $user, solo alumnos de las sedes donde puede cobrar (mismo criterio que el listado de
      * cuotas para cobrar: AmbitoSedeService). Los saldos se calculan en lote (saldosDeCuota).
      *
+     * Con $bloqueId (filtro «Mostrar cuotas del bloque» del formulario), solo alumnos de ese bloque:
+     * así una cuota general o de sede no trae a toda la escuela.
+     *
      * @return list<array{id: int, nombre_apellido: string, sede_nombre: ?string, bloque_nombre: string}>
      */
-    public function alumnosParaCuota(Cuota $cuota, ?int $exceptoPagoId = null, ?User $user = null): array
+    public function alumnosParaCuota(Cuota $cuota, ?int $exceptoPagoId = null, ?User $user = null, ?int $bloqueId = null): array
     {
         $cuota->loadMissing(['bloque.sede', 'sede']);
-        $query = Alumno::query()->where('activo', true)->orderBy('nombre_apellido')->with('sede');
+        $query = Alumno::query()->where('activo', true)->orderBy('nombre_apellido')->with(['sede', 'bloques:id,nombre']);
         if ($user) {
             $ambito = app(AmbitoSedeService::class);
             $filtro = $ambito->idsPara($user, self::permisoCobro($user));
@@ -377,11 +380,15 @@ class RegistroPagoService
             return [];
         }
 
+        if ($bloqueId) {
+            $query->where(fn ($q) => $q->whereHas('bloques', fn ($sub) => $sub->where('bloques.id', $bloqueId))->orWhere('bloque_id', $bloqueId));
+        }
+
         $soloCuota = $cuota->alumnos()->pluck('alumnos.id');
         if ($soloCuota->isNotEmpty()) {
             $query->whereIn('alumnos.id', $soloCuota->all());
         }
-        $alumnos = $query->get(['alumnos.id', 'alumnos.nombre_apellido', 'alumnos.sede_id']);
+        $alumnos = $query->get(['alumnos.id', 'alumnos.nombre_apellido', 'alumnos.sede_id', 'alumnos.bloque_id']);
         $saldos = app(EstadoCuentaService::class)->saldosDeCuota($cuota, $alumnos->pluck('id')->map(fn ($id) => (int) $id)->all(), $exceptoPagoId);
 
         return $alumnos
@@ -390,8 +397,19 @@ class RegistroPagoService
                 'id' => $a->id,
                 'nombre_apellido' => $a->nombre_apellido,
                 'sede_nombre' => $a->sede?->nombre,
-                'bloque_nombre' => $ctx,
+                'bloque_nombre' => $alcance === Cuota::ALCANCE_BLOQUE ? $ctx : self::bloqueDelAlumno($a, $bloqueId, $ctx),
             ])->values()->all();
+    }
+
+    /** En cuotas generales o de sede: el bloque del alumno (el filtrado, el principal o el primero). */
+    private static function bloqueDelAlumno(Alumno $a, ?int $bloqueId, string $porDefecto): string
+    {
+        $bloques = $a->bloques;
+        $elegido = ($bloqueId ? $bloques->firstWhere('id', $bloqueId) : null)
+            ?? $bloques->first(fn ($b) => (bool) ($b->pivot->es_principal ?? false))
+            ?? $bloques->first();
+
+        return $elegido->nombre ?? $porDefecto;
     }
 
     /** Permiso con el que se arma la lista: cobrar (pagos.create) o, si solo edita, pagos.update. */

@@ -146,7 +146,13 @@ class PagoController extends Controller
     public function alumnosParaCuota(Request $request, Cuota $cuota, RegistroPagoService $servicio): JsonResponse
     {
         abort_unless($request->user()->acceso()->puedeAlguno(['pagos.create', 'pagos.update']), 403);
-        $alumnos = collect($servicio->alumnosParaCuota($cuota, $request->filled('pago_id') ? $request->integer('pago_id') : null, $request->user()));
+        $request->validate(['bloque_id' => 'nullable|integer|exists:bloques,id']);
+        $alumnos = collect($servicio->alumnosParaCuota(
+            $cuota,
+            $request->filled('pago_id') ? $request->integer('pago_id') : null,
+            $request->user(),
+            $request->filled('bloque_id') ? $request->integer('bloque_id') : null,
+        ));
         if ($request->filled('q')) {
             $t = mb_strtolower(trim((string) $request->input('q')));
             $alumnos = $alumnos->filter(fn ($a) => str_contains(mb_strtolower($a['nombre_apellido']), $t))->values();
