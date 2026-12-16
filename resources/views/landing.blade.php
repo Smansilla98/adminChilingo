@@ -16,8 +16,9 @@
         <a href="#que-es">Qué es</a>
         <a href="#para-quien">Para quién</a>
         <a href="#abierto">Sin cuenta</a>
+        <a href="{{ route('inscripcion.create') }}" class="landing-nav__inscribirme">Inscribirme</a>
     </nav>
-    <a href="{{ route('login') }}" class="btn btn-primary landing-nav__cta">Iniciar sesión</a>
+    <a href="{{ route('login') }}" class="btn btn-outline-primary landing-nav__cta">Iniciar sesión</a>
 </header>
 
 <main id="contenido-principal" tabindex="-1">
@@ -34,11 +35,13 @@
                 <span><strong>La Chilinga</strong>, escuela de percusión fundada por Dani Buira, funciona con ITO en todas sus sedes.</span>
             </p>
             <div class="landing-hero__actions">
-                <a href="{{ route('login') }}" class="btn btn-primary btn-lg">Iniciar sesión</a>
-                <a href="{{ route('registro.alumno') }}" class="btn btn-outline-secondary btn-lg">Crear mi cuenta de alumno</a>
+                <a href="{{ route('inscripcion.create') }}" class="btn btn-primary btn-lg">Quiero inscribirme</a>
+                <a href="{{ route('login') }}" class="btn btn-outline-secondary btn-lg">Iniciar sesión</a>
             </div>
             <ul class="landing-sedes" aria-label="Sedes">
-                <li>Palomar</li><li>Saavedra</li><li>Varela</li><li>Quilmes</li><li>Banfield</li><li>Tacheles</li>
+                @foreach (\App\Support\MarcaChilinga::SEDES as $sedeMarca)
+                    <li><span class="landing-sedes__punto" style="background: {{ $sedeMarca['fondo'] }}" aria-hidden="true"></span>{{ $sedeMarca['sede'] }}</li>
+                @endforeach
             </ul>
         </div>
         <div class="landing-hero__art">
@@ -133,9 +136,13 @@
     </section>
 
     <section class="landing-cta">
-        <h2>¿Ya tenés cuenta?</h2>
-        <p>Si sos alumno, tu usuario es tu DNI.</p>
-        <a href="{{ route('login') }}" class="btn btn-primary btn-lg">Iniciar sesión</a>
+        <h2>¿Querés tocar con nosotros?</h2>
+        <p>Elegí tu sede y tu bloque, y te avisamos cuando tu lugar esté confirmado.</p>
+        <div class="landing-cta__acciones">
+            <a href="{{ route('inscripcion.create') }}" class="btn btn-primary btn-lg">Quiero inscribirme</a>
+            <a href="{{ route('login') }}" class="btn btn-outline-secondary btn-lg">Ya tengo cuenta: iniciar sesión</a>
+        </div>
+        <p class="landing-cta__nota">Si sos alumno, tu usuario es tu DNI.</p>
     </section>
 </main>
 
