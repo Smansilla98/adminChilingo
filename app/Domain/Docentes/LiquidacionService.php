@@ -214,40 +214,56 @@ class LiquidacionService
     public function aprobar(User $por, LiquidacionDocenteMensual $liq): LiquidacionDocenteMensual
     {
         $this->autorizarGestion($por, $liq);
-        abort_unless($liq->estado === LiquidacionDocenteMensual::BORRADOR, 422, 'Solo se aprueba una liquidación en preparación.');
-        $liq->forceFill(['estado' => LiquidacionDocenteMensual::APROBADA, 'aprobada_por' => $por->id, 'aprobada_at' => now()])->save();
-        Auditoria::registrar('aprobar_liquidacion', $liq, ['estado' => 'borrador'], ['estado' => 'aprobada', 'monto_total' => $liq->monto_total]);
 
-        return $liq;
+        $hecha = DB::transaction(function () use ($por, $liq) {
+            $bloqueada = $this->bloquear($liq);
+            abort_unless($bloqueada->estado === LiquidacionDocenteMensual::BORRADOR, 422, 'Solo se aprueba una liquidación en preparación.');
+            $bloqueada->forceFill(['estado' => LiquidacionDocenteMensual::APROBADA, 'aprobada_por' => $por->id, 'aprobada_at' => now()])->save();
+            Auditoria::registrar('aprobar_liquidacion', $bloqueada, ['estado' => 'borrador'], ['estado' => 'aprobada', 'monto_total' => $bloqueada->monto_total]);
+
+            return $bloqueada;
+        });
+        $liq->setRawAttributes($hecha->getAttributes(), true);
+
+        return $hecha;
     }
 
     public function volverABorrador(User $por, LiquidacionDocenteMensual $liq): LiquidacionDocenteMensual
     {
         $this->autorizarGestion($por, $liq);
-        abort_unless($liq->estado === LiquidacionDocenteMensual::APROBADA, 422, 'Solo una liquidación aprobada (y no pagada) vuelve a preparación.');
-        $liq->forceFill(['estado' => LiquidacionDocenteMensual::BORRADOR, 'aprobada_por' => null, 'aprobada_at' => null])->save();
-        Auditoria::registrar('reabrir_liquidacion', $liq, ['estado' => 'aprobada'], ['estado' => 'borrador']);
 
-        return $liq;
+        $hecha = DB::transaction(function () use ($liq) {
+            $bloqueada = $this->bloquear($liq);
+            abort_unless($bloqueada->estado === LiquidacionDocenteMensual::APROBADA, 422, 'Solo una liquidación aprobada (y no pagada) vuelve a preparación.');
+            $bloqueada->forceFill(['estado' => LiquidacionDocenteMensual::BORRADOR, 'aprobada_por' => null, 'aprobada_at' => null])->save();
+            Auditoria::registrar('reabrir_liquidacion', $bloqueada, ['estado' => 'aprobada'], ['estado' => 'borrador']);
+
+            return $bloqueada;
+        });
+        $liq->setRawAttributes($hecha->getAttributes(), true);
+
+        return $hecha;
     }
 
     /**
      * Marca pagada. Con $registrarGasto, deja el gasto de sueldo (por sede, con GastoService)
      * en las sedes donde quien paga puede registrar gastos; lo que no pudo registrar se informa.
+     * La fila se relee bloqueada: dos «pagar» seguidos no generan dos veces los gastos.
      *
      * @return array{liquidacion: LiquidacionDocenteMensual, gastos: list<int>, sin_gasto: list<string>}
      */
     public function pagar(User $por, LiquidacionDocenteMensual $liq, bool $registrarGasto = true): array
     {
         $this->autorizarGestion($por, $liq);
-        abort_unless($liq->estado === LiquidacionDocenteMensual::APROBADA, 422, 'Primero hay que aprobar la liquidación.');
-        $gastos = [];
-        $sinGasto = [];
 
-        DB::transaction(function () use ($por, $liq, $registrarGasto, &$gastos, &$sinGasto) {
-            if ($registrarGasto && $liq->monto_total > 0) {
+        $r = DB::transaction(function () use ($por, $liq, $registrarGasto) {
+            $bloqueada = $this->bloquear($liq);
+            abort_unless($bloqueada->estado === LiquidacionDocenteMensual::APROBADA, 422, 'Primero hay que aprobar la liquidación.');
+            $gastos = [];
+            $sinGasto = [];
+            if ($registrarGasto && $bloqueada->monto_total > 0) {
                 $gastoService = app(GastoService::class);
-                foreach ($this->partesPorSede($liq) as $parte) {
+                foreach ($this->partesPorSede($bloqueada) as $parte) {
                     if ($parte['monto'] <= 0) {
                         continue;
                     }
@@ -261,17 +277,29 @@ class LiquidacionService
                         'fecha' => now()->toDateString(),
                         'tipo' => 'sueldo',
                         'subtipo' => 'liquidacion_docente',
-                        'descripcion' => mb_substr('Liquidación docente '.$liq->profesor?->nombre.' · '.$liq->periodo().' · '.$liq->numeroRecibo(), 0, 255),
+                        'descripcion' => mb_substr('Liquidación docente '.$bloqueada->profesor?->nombre.' · '.$bloqueada->periodo().' · '.$bloqueada->numeroRecibo(), 0, 255),
                         'monto' => $parte['monto'],
-                        'proveedor' => $liq->profesor?->nombre,
+                        'proveedor' => $bloqueada->profesor?->nombre,
                     ], $por)->id;
                 }
             }
-            $liq->forceFill(['estado' => LiquidacionDocenteMensual::PAGADA, 'pagada_por' => $por->id, 'pagada_at' => now(), 'gasto_ids' => $gastos ?: null])->save();
-        });
-        Auditoria::registrar('pagar_liquidacion', $liq, ['estado' => 'aprobada'], ['estado' => 'pagada', 'gastos' => $gastos, 'sin_gasto' => $sinGasto]);
+            $bloqueada->forceFill(['estado' => LiquidacionDocenteMensual::PAGADA, 'pagada_por' => $por->id, 'pagada_at' => now(), 'gasto_ids' => $gastos ?: null])->save();
+            Auditoria::registrar('pagar_liquidacion', $bloqueada, ['estado' => 'aprobada'], ['estado' => 'pagada', 'gastos' => $gastos, 'sin_gasto' => $sinGasto]);
 
-        return ['liquidacion' => $liq, 'gastos' => $gastos, 'sin_gasto' => $sinGasto];
+            return ['liquidacion' => $bloqueada, 'gastos' => $gastos, 'sin_gasto' => $sinGasto];
+        });
+        $liq->setRawAttributes($r['liquidacion']->getAttributes(), true);
+
+        return $r;
+    }
+
+    /** Relee la liquidación con lockForUpdate (dentro de una transacción) para validar su estado. */
+    private function bloquear(LiquidacionDocenteMensual $liq): LiquidacionDocenteMensual
+    {
+        $bloqueada = LiquidacionDocenteMensual::query()->whereKey($liq->id)->lockForUpdate()->firstOrFail();
+        $bloqueada->setRelation('profesor', $liq->relationLoaded('profesor') ? $liq->profesor : $bloqueada->profesor()->first());
+
+        return $bloqueada;
     }
 
     /**
