@@ -421,3 +421,8 @@
 
 /* Toque cuyo material todavía no corresponde (alumno de un año anterior). */
 .prog-toque-tile.disabled { opacity: .62; cursor: default; pointer-events: none; border-top-color: var(--border); }
+
+/* Móvil: ningún texto por debajo de 12px. */
+@media (max-width: 768px) {
+  .prog-pill, .disco-tapa__marca { font-size: 12px; }
+}

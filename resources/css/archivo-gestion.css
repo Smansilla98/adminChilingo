@@ -165,3 +165,8 @@
 @media (min-width: 768px) { .agx .ar-personas-picker__nuevo { grid-template-columns: 1.4fr 1fr auto; } }
 
 @media (prefers-reduced-motion: reduce) { .agx * { transition: none !important; } }
+
+/* Móvil: ningún texto por debajo de 12px. */
+@media (max-width: 768px) {
+  .agx .ar-personas-picker__vinculo { font-size: 12px; }
+}

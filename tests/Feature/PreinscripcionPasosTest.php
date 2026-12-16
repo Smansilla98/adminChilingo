@@ -94,7 +94,7 @@ class PreinscripcionPasosTest extends TestCase
         $this->paso($pre, 2, ['fecha_nacimiento' => '1995-04-10'])->assertRedirect();
         $antes = $admin->notifications()->count();
 
-        // Un reenvío del paso 2 ya no es válido: el formulario sigue en el paso 3 y no se avisa de nuevo.
+        // Un reenvío del paso 2 es una corrección: no avanza y no se avisa de nuevo.
         $this->paso($pre, 2, ['fecha_nacimiento' => '1995-04-10'])->assertRedirect();
         $this->assertSame($antes, $admin->notifications()->count());
         $this->assertSame(2, $pre->fresh()->paso);
@@ -183,5 +183,39 @@ class PreinscripcionPasosTest extends TestCase
             'sede_id' => $sede->id, 'bloque_id' => $otro->id, 'nombre' => 'Lucía', 'apellido' => 'Ríos',
         ])->assertSessionHasErrors('bloque_id');
         $this->assertSame(0, Preinscripcion::query()->count());
+    }
+
+    public function test_volver_permite_corregir_un_paso_sin_avisar_de_nuevo(): void
+    {
+        $admin = $this->admin();
+        $pre = $this->empezar();
+        $this->paso($pre, 2, ['fecha_nacimiento' => '1995-04-10'])->assertRedirect();
+        $avisos = $admin->notifications()->count();
+
+        $this->get(route('inscripcion.create', ['p' => $pre->token]))->assertOk()
+            ->assertSee('Paso 3 de 4')->assertSee('Contacto')->assertSee('Volver')
+            ->assertSee(e(route('inscripcion.create', ['p' => $pre->token, 'paso' => 2])), false);
+        $this->get(route('inscripcion.create', ['p' => $pre->token, 'paso' => 1]))->assertOk()
+            ->assertSee('Paso 1 de 4')->assertSee('value="Lucía"', false)->assertSee('Guardar y seguir');
+        // Un paso que todavía no corresponde se ignora.
+        $this->get(route('inscripcion.create', ['p' => $pre->token, 'paso' => 4]))->assertOk()->assertSee('Paso 3 de 4');
+
+        $this->paso($pre, 1, ['sede_id' => $pre->sede_id, 'nombre' => 'Lucía Inés', 'apellido' => 'Ríos'])
+            ->assertRedirect(route('inscripcion.create', ['p' => $pre->token, 'paso' => 2]));
+
+        $pre->refresh();
+        $this->assertSame('Lucía Inés', $pre->nombre);
+        $this->assertNull($pre->bloque_id);
+        $this->assertSame(2, $pre->paso);
+        $this->assertSame(1, Preinscripcion::query()->count(), 'corregir no crea otra preinscripción');
+        $this->assertSame($avisos, $admin->notifications()->count());
+    }
+
+    public function test_el_select_de_bloque_marca_la_sede_de_cada_opcion(): void
+    {
+        [$sede, $bloque] = $this->sedeYBloque();
+        $this->get(route('inscripcion.create'))->assertOk()
+            ->assertSee('data-sede="'.$sede->id.'"', false)
+            ->assertSee('autocomplete="given-name"', false);
     }
 }

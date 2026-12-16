@@ -120,6 +120,44 @@ class InterfazWebTest extends TestCase
         $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('"oscuro"', false);
     }
 
+    public function test_el_acento_por_defecto_es_el_naranja_de_marca(): void
+    {
+        $this->assertSame('#f26422', AparienciaTema::DEFAULTS['accent']);
+        $this->assertStringContainsString('--accent: #f26422;', AparienciaTema::cssVariables(AparienciaTema::DEFAULTS));
+        $this->assertFalse(AparienciaTema::estiloPersonalizado(['accent' => '#f26422']));
+        $this->assertTrue(AparienciaTema::estiloPersonalizado(['accent' => '#465fff']));
+    }
+
+    public function test_lato_se_pide_una_sola_vez_a_google_fonts(): void
+    {
+        $url = AparienciaTema::googleFontsUrl(AparienciaTema::DEFAULTS);
+        $this->assertSame(1, substr_count($url, 'family=Lato'));
+        $this->assertStringContainsString('family=Lato:wght@400;700;900', $url);
+        $this->assertSame(1, substr_count(AparienciaTema::googleFontsUrlCompleta(), 'family=Lato'));
+    }
+
+    public function test_chart_js_solo_se_carga_en_las_vistas_con_graficos(): void
+    {
+        $user = $this->usuario('Ana');
+        $html = $this->actingAs($user)->get(route('apariencia.edit'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('chart.umd', $html);
+    }
+
+    public function test_la_migracion_pasa_a_naranja_solo_el_azul_por_defecto_viejo(): void
+    {
+        $viejo = $this->usuario('Viejo');
+        $viejo->forceFill(['apariencia_json' => ['accent' => '#465fff', 'tema' => 'oscuro']])->save();
+        $otro = $this->usuario('Otro');
+        $otro->forceFill(['apariencia_json' => ['accent' => '#3ec8ea']])->save();
+
+        $migracion = require database_path('migrations/2026_12_16_100000_acento_por_defecto_naranja_de_marca.php');
+        $migracion->up();
+
+        $this->assertSame('#f26422', $viejo->fresh()->apariencia_json['accent']);
+        $this->assertSame('oscuro', $viejo->fresh()->apariencia_json['tema']);
+        $this->assertSame('#3ec8ea', $otro->fresh()->apariencia_json['accent']);
+    }
+
     public function test_el_acento_personalizado_mantiene_contraste_accesible(): void
     {
         foreach (['#f26422', '#3ec8ea', '#ffe600', '#3daf3a'] as $hex) {

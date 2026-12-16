@@ -36,7 +36,8 @@
 .landing-hero__art { display: grid; place-items: center; }
 .landing-hero__art img { width: min(100%, 340px); height: auto; filter: drop-shadow(0 24px 48px rgba(0, 0, 0, .25)); }
 .landing-sedes { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 28px 0 0; }
-.landing-sedes li { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: .85rem; color: var(--text-2); font-weight: 600; }
+.landing-sedes li { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: .85rem; color: var(--text-2); font-weight: 600; }
+.landing-sedes__punto { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 
 .landing-section { padding: 56px 0; border-top: 1px solid var(--border); scroll-margin-top: 72px; }
 .landing-section h2, .landing-cta h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 800; margin: 0 0 18px; }
@@ -68,6 +69,9 @@
 .landing-cta { margin: 24px 0 64px; padding: 40px 24px; text-align: center; border-radius: 20px; background: var(--accent-soft); border: 1px solid var(--accent-soft-2); }
 .landing-cta h2 { margin-bottom: 6px; }
 .landing-cta p { color: var(--text-2); margin: 0 0 20px; }
+.landing-cta__acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.landing-cta .landing-cta__nota { margin: 16px 0 0; font-size: .9rem; color: var(--muted); }
+.landing-nav__links a.landing-nav__inscribirme { color: var(--accent-strong); }
 
 .landing-footer { border-top: 1px solid var(--border); padding: 24px 20px; text-align: center; color: var(--muted); font-size: .88rem; }
 .landing-footer a { color: var(--accent-strong); }
@@ -80,10 +84,17 @@
     .landing-roles { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-    .landing-nav { gap: 12px; padding: 10px 16px; }
+    .landing-nav { flex-wrap: wrap; gap: 4px 12px; padding: 10px 16px 0; }
     .landing-nav__brand img { height: 26px; }
-    .landing-nav__links { display: none; }
     .landing-nav__cta { margin-left: auto; }
+    /* En el celular los links van en una segunda fila deslizable, con área táctil de 44px. */
+    .landing-nav__links {
+        order: 3; flex: 1 0 100%; margin: 0 -16px; padding: 0 16px;
+        gap: 4px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .landing-nav__links::-webkit-scrollbar { display: none; }
+    .landing-nav__links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; white-space: nowrap; }
+    .landing-cta__acciones .btn { width: 100%; }
     .landing-body main { padding: 0 16px; }
     .landing-grid, .landing-links { grid-template-columns: 1fr; }
     .landing-hero__actions .btn { width: 100%; }

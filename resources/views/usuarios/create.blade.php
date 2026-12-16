@@ -19,8 +19,8 @@
                 <div class="row g-3">
                     <div class="col-md-4"><label class="form-label" for="nombre">Nombre</label><input id="nombre" name="nombre" class="form-control @error('nombre') is-invalid @enderror" value="{{ old('nombre') }}">@error('nombre')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
                     <div class="col-md-4"><label class="form-label" for="apellido">Apellido</label><input id="apellido" name="apellido" class="form-control" value="{{ old('apellido') }}"></div>
-                    <div class="col-md-2"><label class="form-label" for="dni">DNI</label><input id="dni" name="dni" class="form-control @error('dni') is-invalid @enderror" value="{{ old('dni') }}">@error('dni')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-                    <div class="col-md-2"><label class="form-label" for="telefono">Teléfono</label><input id="telefono" name="telefono" class="form-control" value="{{ old('telefono') }}"></div>
+                    <div class="col-md-2"><label class="form-label" for="dni">DNI</label><input id="dni" name="dni" inputmode="numeric" autocomplete="off" class="form-control @error('dni') is-invalid @enderror" value="{{ old('dni') }}">@error('dni')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                    <div class="col-md-2"><label class="form-label" for="telefono">Teléfono</label><input id="telefono" type="tel" name="telefono" class="form-control" value="{{ old('telefono') }}" autocomplete="off"></div>
                 </div>
             @endif
             @error('persona_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror

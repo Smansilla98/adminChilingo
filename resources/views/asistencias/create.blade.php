@@ -59,8 +59,8 @@
                     — <strong>{{ request('fecha', date('Y-m-d')) }}</strong>
                 </p>
                 <div class="d-flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-sm btn-secondary" id="asist-dia-all-presente">Todos presentes</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="asist-dia-all-ausente">Todos ausentes</button>
+                    <button type="button" class="btn btn-secondary" id="asist-dia-all-presente">Todos presentes</button>
+                    <button type="button" class="btn btn-outline-secondary" id="asist-dia-all-ausente">Todos ausentes</button>
                 </div>
             </div>
 

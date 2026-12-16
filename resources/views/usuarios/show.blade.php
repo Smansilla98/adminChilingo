@@ -145,7 +145,7 @@
                 @csrf @method('PUT')
                 <div class="col-md-6"><label class="form-label" for="c-username">Usuario</label><input id="c-username" name="username" value="{{ old('username', $usuario->username) }}" class="form-control @error('username') is-invalid @enderror">@error('username')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
                 <div class="col-md-6"><label class="form-label" for="c-email">Email</label><input id="c-email" type="email" name="email" value="{{ old('email', $usuario->email) }}" class="form-control @error('email') is-invalid @enderror">@error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-                <div class="col-md-6"><label class="form-label" for="c-tel">Teléfono (avisos)</label><input id="c-tel" name="telefono" value="{{ old('telefono', $usuario->telefono) }}" class="form-control"></div>
+                <div class="col-md-6"><label class="form-label" for="c-tel">Teléfono (avisos)</label><input id="c-tel" type="tel" autocomplete="off" name="telefono" value="{{ old('telefono', $usuario->telefono) }}" class="form-control"></div>
                 <div class="col-md-6 d-flex align-items-end justify-content-end"><button class="btn btn-primary">Guardar datos</button></div>
             </form>
         </x-ito.detail-section>

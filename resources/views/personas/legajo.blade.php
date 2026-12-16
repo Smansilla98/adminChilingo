@@ -30,7 +30,7 @@
         <div class="row">
             <div class="col-md-6 mb-2"><label class="form-label" for="tutor_nombre">Nombre y apellido</label><input id="tutor_nombre" name="tutor_nombre" class="form-control" value="{{ old('tutor_nombre', $legajo->tutor_nombre) }}" maxlength="120" @if($esMenor) required @endif></div>
             <div class="col-md-6 mb-2"><label class="form-label" for="tutor_vinculo">Vínculo</label><input id="tutor_vinculo" name="tutor_vinculo" class="form-control" value="{{ old('tutor_vinculo', $legajo->tutor_vinculo) }}" maxlength="40" placeholder="Madre, padre, tutor…" @if($esMenor) required @endif></div>
-            <div class="col-md-6 mb-2"><label class="form-label" for="tutor_telefono">Teléfono</label><input id="tutor_telefono" name="tutor_telefono" class="form-control" value="{{ old('tutor_telefono', $legajo->tutor_telefono) }}" maxlength="30" @if($esMenor) required @endif></div>
+            <div class="col-md-6 mb-2"><label class="form-label" for="tutor_telefono">Teléfono</label><input id="tutor_telefono" type="tel" autocomplete="off" name="tutor_telefono" class="form-control" value="{{ old('tutor_telefono', $legajo->tutor_telefono) }}" maxlength="30" @if($esMenor) required @endif></div>
             <div class="col-md-6 mb-2"><label class="form-label" for="tutor_dni">DNI</label><input id="tutor_dni" name="tutor_dni" class="form-control" value="{{ old('tutor_dni', $legajo->tutor_dni) }}" maxlength="20"></div>
         </div>
     </fieldset>

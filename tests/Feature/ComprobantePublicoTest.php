@@ -66,4 +66,15 @@ class ComprobantePublicoTest extends TestCase
         $this->assertSame('J*** P***', \App\Http\Controllers\ComprobanteCuotaAlumnoPublicController::enmascarar('juan  pérez'));
         $this->assertSame('Á*** D*** L***', \App\Http\Controllers\ComprobanteCuotaAlumnoPublicController::enmascarar('Ángela de la'));
     }
+
+    public function test_el_formulario_pide_el_dni_primero_y_los_bloques_son_casillas(): void
+    {
+        $this->busqueda();
+
+        $html = $this->get(route('comprobante-cuota-public.create'))->assertOk()
+            ->assertSee('id="bloques-checks"', false)
+            ->assertDontSee('multiple size', false)
+            ->getContent();
+        $this->assertLessThan(strpos($html, 'id="sede_id"'), strpos($html, 'id="dni"'), 'el DNI va antes que la sede');
+    }
 }

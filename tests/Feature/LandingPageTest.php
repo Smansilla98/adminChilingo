@@ -17,7 +17,11 @@ class LandingPageTest extends TestCase
             ->assertSee('ITO')
             ->assertSee('Caso de éxito')
             ->assertSee(route('login'), false)
-            ->assertSee(route('registro.alumno'), false);
+            ->assertSee(route('registro.alumno'), false)
+            ->assertSee('Quiero inscribirme')
+            ->assertSee(route('inscripcion.create'), false)
+            ->assertSee('San Marcos Sierras')
+            ->assertSee('Avellaneda');
     }
 
     public function test_usuario_con_sesion_va_al_panel(): void

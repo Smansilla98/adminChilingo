@@ -105,6 +105,8 @@
 @endsection
 
 @push('scripts')
+{{-- Chart.js solo en las vistas con gráficos (antes se cargaba en todo el panel). --}}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
 (function () {
     if (!window.Chart) return;
@@ -112,7 +114,7 @@
     const v = (n, f) => css.getPropertyValue(n).trim() || f;
     const grid = v('--border', '#e2e5ea');
     const success = v('--success', '#1e7b34');
-    const accent = v('--accent', '#465fff');
+    const accent = v('--accent', '#f26422');
     const info = v('--info', '#0b7593');
     const texto = v('--text', '#1d232c');
     Chart.defaults.color = v('--muted', '#5b6472');

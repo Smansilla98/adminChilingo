@@ -80,6 +80,33 @@ class PreinscripcionPasosService
     }
 
     /**
+     * Corrige un paso ya completado (botón «Volver» del formulario). No avanza el paso ni vuelve a
+     * avisar al equipo: los avisos ya salieron y se deduplican por paso.
+     *
+     * @param  array<string, mixed>  $datos  ya validados para ese paso
+     */
+    public function corregirPaso(Preinscripcion $pre, int $paso, array $datos): Preinscripcion
+    {
+        if ($pre->estado !== Preinscripcion::EN_CURSO || $paso < 1 || $paso > $pre->paso) {
+            throw ValidationException::withMessages(['paso' => 'Ese paso todavía no corresponde.']);
+        }
+
+        if ($paso === 1) {
+            $sede = Sede::query()->where('activo', true)->findOrFail($datos['sede_id']);
+            $bloqueId = $datos['bloque_id'] ?? null;
+            if ($bloqueId !== null && ! Bloque::query()->where('activo', true)->where('sede_id', $sede->id)->whereKey($bloqueId)->exists()) {
+                throw ValidationException::withMessages(['bloque_id' => 'Ese bloque no es de la sede elegida.']);
+            }
+            $datos = ['sede_id' => $sede->id, 'bloque_id' => $bloqueId, 'nombre' => $datos['nombre'], 'apellido' => $datos['apellido']];
+        }
+
+        $pre->fill($datos)->save();
+        Auditoria::registrar('preinscripcion.correccion', $pre, null, ['paso' => $paso]);
+
+        return $pre;
+    }
+
+    /**
      * Avisa al equipo lo que la persona lleva cargado. Devuelve cuántos destinatarios recibieron el aviso.
      */
     public function notificarPaso(Preinscripcion $pre, int $paso): int

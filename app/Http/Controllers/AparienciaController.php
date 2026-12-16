@@ -12,9 +12,8 @@ class AparienciaController extends Controller
     public function edit()
     {
         $user = auth()->user();
-        $tema = AparienciaTema::normalizar(
-            Schema::hasColumn('users', 'apariencia_json') ? ($user->apariencia_json ?? null) : null
-        );
+        $guardado = $user->apariencia_json ?? null;
+        $tema = AparienciaTema::normalizar(is_array($guardado) ? $guardado : null);
 
         return view('apariencia.edit', [
             'tema' => $tema,

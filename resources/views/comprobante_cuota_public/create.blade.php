@@ -4,6 +4,17 @@
 @section('guest-title', 'Cargar comprobante de cuota')
 @section('guest-subtitle', 'No hace falta iniciar sesión. Buscá al alumno por DNI (no se muestra el padrón).')
 
+@push('styles')
+<style>
+    /* Bloques como casillas táctiles (antes un select múltiple con Ctrl + clic). */
+    .cmp-checks { display: grid; gap: 8px; }
+    .cmp-checks .form-check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; }
+    .cmp-checks .form-check:has(.form-check-input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+    .cmp-checks .form-check-input { float: none; margin: 0; flex: none; width: 1.25em; height: 1.25em; }
+    .cmp-checks .form-check-label { flex: 1; cursor: pointer; }
+</style>
+@endpush
+
 @section('content')
 <form id="form-comprobante" action="{{ route('comprobante-cuota-public.store') }}" method="POST" enctype="multipart/form-data">
     @csrf
@@ -11,6 +22,12 @@
     <div class="d-none" aria-hidden="true">
         <label for="sitio_web">No completar</label>
         <input type="text" name="sitio_web" id="sitio_web" value="" tabindex="-1" autocomplete="off">
+    </div>
+    {{-- El DNI va primero: es lo que la persona tiene a mano. La búsqueda sigue necesitando sede, mes
+         y bloque (el backend busca dentro de esos bloques), así que se dispara cuando están completos. --}}
+    <div class="mb-3">
+        <label class="form-label" for="dni">DNI del alumno</label>
+        <input type="text" name="dni" id="dni" class="form-control" inputmode="numeric" autocomplete="off" required minlength="6" maxlength="20" placeholder="Solo números" value="{{ $prefill['dni'] ?? old('dni') }}">
     </div>
     <div class="mb-3">
         <label class="form-label" for="sede_id">Sede</label>
@@ -29,18 +46,18 @@
         <input type="hidden" name="año" id="año" value="{{ old('año') }}">
         <input type="hidden" name="mes" id="mes" value="{{ old('mes') }}">
     </div>
-    <div class="mb-3">
-        <label class="form-label" for="bloque_ids">Bloque(s)</label>
-        <div class="form-text mb-1">Si va a varios grupos, elegí más de uno (Ctrl + clic).</div>
-        <select name="bloque_ids[]" id="bloque_ids" class="form-select" multiple size="6" required disabled></select>
-    </div>
-    <div class="mb-3">
-        <label class="form-label" for="dni">DNI del alumno</label>
-        <div class="d-flex flex-wrap gap-2">
-            <input type="text" name="dni" id="dni" class="form-control" inputmode="numeric" autocomplete="off" required minlength="6" maxlength="20" placeholder="Solo números" value="{{ $prefill['dni'] ?? old('dni') }}">
-            <button type="button" class="btn btn-outline-primary" id="btn-buscar-alumno">Buscar</button>
+    <fieldset class="mb-3" id="wrap-bloques" aria-describedby="bloques-ayuda">
+        <legend class="form-label fs-6 mb-1">Bloque(s)</legend>
+        <div class="form-text mb-2" id="bloques-ayuda">Tildá el bloque donde cursa. Si va a más de uno, tildalos todos.</div>
+        <div id="bloques-checks" class="cmp-checks">
+            <p class="text-muted small mb-0" data-vacio>Primero elegí sede y mes.</p>
         </div>
-        <div id="hint-alumnos" class="form-text" role="status"></div>
+    </fieldset>
+    <div class="mb-3">
+        <button type="button" class="btn btn-outline-primary" id="btn-buscar-alumno">
+            <i class="bi bi-search" aria-hidden="true"></i> Buscar alumno
+        </button>
+        <div id="hint-alumnos" class="form-text" role="status" aria-live="polite"></div>
     </div>
     <div class="mb-3" id="wrap-alumno">
         <label class="form-label" for="alumno_id">Confirmá las iniciales</label>
@@ -53,7 +70,7 @@
     <div class="mb-3 border rounded p-3 d-none" id="panel-extra-bloques">
         <div class="fw-semibold mb-2">También podés sumar otros bloques de la misma sede</div>
         <div class="form-text">Si cursa en otro bloque del mismo mes, tildalo para mandar todo junto.</div>
-        <div id="extra-bloques-checks"></div>
+        <div id="extra-bloques-checks" class="cmp-checks mt-2"></div>
     </div>
     <div class="row mb-3">
         <div class="col-md-6">
@@ -80,7 +97,8 @@
     const periodo = document.getElementById('periodo');
     const año = document.getElementById('año');
     const mes = document.getElementById('mes');
-    const bloquesSel = document.getElementById('bloque_ids');
+    const bloquesBox = document.getElementById('bloques-checks');
+    const form = document.getElementById('form-comprobante');
     const alumno = document.getElementById('alumno_id');
     const dni = document.getElementById('dni');
     const hintAlumnos = document.getElementById('hint-alumnos');
@@ -102,9 +120,42 @@
         año.value = '';
         mes.value = '';
     }
+    // Una sola forma de mostrar bloques: casilla con nombre, cuota y monto (lista principal y «otros bloques»).
+    function checkBloque(container, prefijo, bloqueId, texto) {
+        const id = prefijo + bloqueId;
+        const wrap = document.createElement('label');
+        wrap.className = 'form-check';
+        wrap.htmlFor = id;
+        const input = document.createElement('input');
+        input.className = 'form-check-input';
+        input.type = 'checkbox';
+        input.name = 'bloque_ids[]';
+        input.id = id;
+        input.value = bloqueId;
+        const span = document.createElement('span');
+        span.className = 'form-check-label';
+        span.textContent = texto;
+        wrap.appendChild(input);
+        wrap.appendChild(span);
+        container.appendChild(wrap);
+        return input;
+    }
+    function monto(n) { return n != null ? '$ ' + Number(n).toLocaleString('es-AR') : ''; }
+    function bloquesElegidos() {
+        return Array.from(bloquesBox.querySelectorAll('input[type=checkbox]:checked')).map(i => i.value);
+    }
+    function mensajeBloques(texto) {
+        bloquesBox.innerHTML = '';
+        const p = document.createElement('p');
+        p.className = 'text-muted small mb-0';
+        p.textContent = texto;
+        bloquesBox.appendChild(p);
+    }
     function resetBloques() {
-        bloquesSel.innerHTML = '';
-        bloquesSel.disabled = true;
+        mensajeBloques('Primero elegí sede y mes.');
+    }
+    function dniValido() {
+        return (dni.value || '').replace(/\D/g, '').length >= 6;
     }
     function resetAlumno() {
         alumno.innerHTML = '<option value="">Buscá con el DNI</option>';
@@ -153,28 +204,39 @@
             u.searchParams.set('año', y);
             u.searchParams.set('mes', m);
             const data = await getJson(u.toString());
-            bloquesSel.innerHTML = '';
-            (data.bloques || []).forEach(b => {
-                const opt = document.createElement('option');
-                opt.value = b.id;
-                opt.textContent = b.nombre + ' — $ ' + (b.monto != null ? b.monto.toLocaleString('es-AR') : '');
-                bloquesSel.appendChild(opt);
+            const lista = data.bloques || [];
+            if (lista.length === 0) {
+                mensajeBloques('No hay bloques con cuota cargada para ese mes.');
+                return;
+            }
+            bloquesBox.innerHTML = '';
+            lista.forEach(b => {
+                const input = checkBloque(bloquesBox, 'b_', b.id, b.nombre + ' — ' + monto(b.monto));
+                input.addEventListener('change', () => {
+                    resetAlumno();
+                    // Con el DNI ya cargado, la búsqueda sale sola al tildar.
+                    if (dniValido() && bloquesElegidos().length) buscarAlumno();
+                });
             });
-            bloquesSel.disabled = (data.bloques || []).length === 0;
+            if (lista.length === 1) {
+                bloquesBox.querySelector('input').checked = true;
+                if (dniValido()) buscarAlumno();
+            }
         } catch (e) {
-            bloquesSel.innerHTML = '';
+            mensajeBloques('No se pudieron cargar los bloques. Probá de nuevo.');
         }
     });
 
     async function buscarAlumno() {
         resetAlumno();
-        const selected = Array.from(bloquesSel.selectedOptions).map(o => o.value).filter(Boolean);
-        if (!sede.value || !año.value || !mes.value || selected.length === 0) {
-            hintAlumnos.textContent = 'Elegí sede, mes y bloque primero.';
-            return;
-        }
+        const selected = bloquesElegidos();
         if ((dni.value || '').replace(/\D/g, '').length < 6) {
             hintAlumnos.textContent = 'Ingresá el DNI completo.';
+            dni.focus();
+            return;
+        }
+        if (!sede.value || !año.value || !mes.value || selected.length === 0) {
+            hintAlumnos.textContent = 'Elegí sede, mes y al menos un bloque.';
             return;
         }
         try {
@@ -213,6 +275,14 @@
         }
     });
 
+    form.addEventListener('submit', (ev) => {
+        if (bloquesElegidos().length === 0) {
+            ev.preventDefault();
+            hintAlumnos.textContent = 'Tildá al menos un bloque.';
+            bloquesBox.querySelector('input')?.focus();
+        }
+    });
+
     alumno.addEventListener('change', async () => {
         extraChecks.innerHTML = '';
         const opt = alumno.selectedOptions[0];
@@ -221,7 +291,7 @@
             panelExtra.classList.add('d-none');
             return;
         }
-        const selected = Array.from(bloquesSel.selectedOptions).map(o => parseInt(o.value, 10));
+        const selected = bloquesElegidos().map(v => parseInt(v, 10));
         try {
             const u = new URL('{{ url('/pagar-cuota/api/alumno-otros-bloques') }}', window.location.origin);
             u.searchParams.set('alumno_id', alumno.value);
@@ -236,18 +306,15 @@
                 return;
             }
             rows.forEach(x => {
-                const id = 'xb_' + x.bloque_id;
-                const wrap = document.createElement('div');
-                wrap.className = 'form-check';
-                wrap.innerHTML = '<input class="form-check-input" type="checkbox" name="bloque_ids[]" id="' + id + '" value="' + x.bloque_id + '">' +
-                    '<label class="form-check-label" for="' + id + '">' + x.bloque_nombre + ' — ' + x.cuota_nombre + ' ($ ' + x.monto.toLocaleString('es-AR') + ')</label>';
-                extraChecks.appendChild(wrap);
+                checkBloque(extraChecks, 'xb_', x.bloque_id, x.bloque_nombre + ' — ' + x.cuota_nombre + ' (' + monto(x.monto) + ')');
             });
             panelExtra.classList.remove('d-none');
         } catch (e) {
             panelExtra.classList.add('d-none');
         }
     });
+    // Sede precargada (link con ?sede_id= o alumno con sesión): cargar sus meses de una.
+    if (sede.value) sede.dispatchEvent(new Event('change'));
 })();
 </script>
 @endpush
