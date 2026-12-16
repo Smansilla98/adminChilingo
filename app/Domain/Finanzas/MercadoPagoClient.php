@@ -63,13 +63,30 @@ class MercadoPagoClient
      */
     public function pagosDeReferencia(string $referencia): array
     {
-        $respuesta = $this->http()->get(self::API.'/v1/payments/search', [
-            'external_reference' => $referencia,
-            'sort' => 'date_created',
-            'criteria' => 'desc',
-        ]);
+        return $this->buscarPagosDeReferencia($referencia) ?? [];
+    }
 
-        return $respuesta->successful() ? array_values((array) $respuesta->json('results', [])) : [];
+    /**
+     * Igual que pagosDeReferencia, pero distingue «sin pagos» ([]) de «Mercado Pago no
+     * respondió» (null): antes de cancelar un pago hay que estar seguros.
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    public function buscarPagosDeReferencia(string $referencia): ?array
+    {
+        try {
+            $respuesta = $this->http()->get(self::API.'/v1/payments/search', [
+                'external_reference' => $referencia,
+                'sort' => 'date_created',
+                'criteria' => 'desc',
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        return $respuesta->successful() ? array_values((array) $respuesta->json('results', [])) : null;
     }
 
     /** Antigüedad máxima (en segundos) del ts de la firma de un aviso. */

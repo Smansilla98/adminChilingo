@@ -5,9 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ComprobanteCuotaAlumno extends Model
 {
+    /** Cancelado por el alumno: queda en la base (estado «cancelado») fuera de los listados. */
+    use SoftDeletes;
+
     protected $table = 'comprobantes_cuota_alumnos';
 
     protected $fillable = [
@@ -78,6 +82,8 @@ class ComprobanteCuotaAlumno extends Model
             'pendiente' => 'Pendiente de revisión',
             'pagado' => 'Pagado',
             'visto' => 'Visto',
+            'cancelado' => 'Cancelado',
+            'devuelto' => 'Devuelto por Mercado Pago',
             default => (string) $this->estado,
         };
     }

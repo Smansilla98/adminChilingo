@@ -34,6 +34,14 @@ class RespaldoCommand extends Command
 
         $externo = $r['externo'];
         if ($externo === null) {
+            if (app()->isProduction() && ! config('operacion.respaldo.permitir_solo_local')) {
+                // Falla => no se manda el heartbeat del respaldo y el monitoreo avisa.
+                $this->error('El backup quedó solo en el servidor: en producción hace falta la copia externa. '
+                    .'Configurá RESPALDO_DISCO_EXTERNO y RESPALDO_CLAVE (ver docs/DEPLOY_RAILWAY.md), '
+                    .'o poné RESPALDO_PERMITIR_SOLO_LOCAL=true si aceptás el riesgo.');
+
+                return self::FAILURE;
+            }
             $this->warn('Sin copia fuera del servidor: configurá RESPALDO_DISCO_EXTERNO y RESPALDO_CLAVE (ver docs/ROLLBACK.md).');
 
             return self::SUCCESS;

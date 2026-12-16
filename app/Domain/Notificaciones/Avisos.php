@@ -349,6 +349,27 @@ class Avisos
         return $usuarios->values();
     }
 
+    /**
+     * Alerta interna (y por correo) a quienes administran: algo del dinero necesita revisión
+     * a mano. La clave evita repetirla si el mismo aviso llega varias veces.
+     */
+    public function alertaAdministracion(string $clave, string $titulo, string $mensaje, ?string $enlace = null): int
+    {
+        $enviados = 0;
+        $admins = User::query()->where('activo', true)->get()->filter(fn (User $u) => $u->isAdmin());
+        foreach ($admins as $admin) {
+            $r = $this->notificaciones->enviar($admin, "admin:{$clave}:{$admin->id}", [
+                'tipo' => 'aviso',
+                'titulo' => $titulo,
+                'mensaje' => $mensaje,
+                'enlace' => $enlace,
+            ], ['interna', 'mail']);
+            $enviados += (int) in_array('enviado', $r, true);
+        }
+
+        return $enviados;
+    }
+
     private function cuentaDe(Alumno $alumno): ?User
     {
         return User::query()->where(fn ($q) => $q->where('persona_id', $alumno->persona_id ?: 0)->orWhere('id', $alumno->user_id ?: 0))

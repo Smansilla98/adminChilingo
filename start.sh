@@ -46,6 +46,14 @@ if [ "${APP_ENV:-}" = "production" ] && [ "${SESSION_DRIVER:-file}" = "file" ]; 
     export SESSION_DRIVER=database
 fi
 
+# Lo mismo con la caché: con «file» cada servicio (web, scheduler) tiene la suya y los
+# locks de onOneServer()/withoutOverlapping() no se ven entre servicios, así que una
+# tarea puede correr dos veces. En la base (tablas cache y cache_locks) se comparten.
+if [ "${APP_ENV:-}" = "production" ] && [ "${CACHE_STORE:-file}" = "file" ]; then
+    echo "CACHE_STORE=${CACHE_STORE:-sin definir} en producción: pasando a database"
+    export CACHE_STORE=database
+fi
+
 # El volumen tiene que ser escribible: sin esto se pierden comprobantes y backups en silencio.
 if [ -n "$PERSISTENTE" ]; then
     mkdir -p "$PERSISTENTE" 2>/dev/null || true

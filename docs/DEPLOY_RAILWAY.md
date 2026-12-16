@@ -99,6 +99,11 @@ scheduler del web**, o dejá `SCHEDULER_EN_WEB=1` hasta tenerla.
    `railway ssh --service scheduler -- php artisan chilinga:respaldo:probar --externo`
    (restaura la copia en una base temporal y la borra). Estado del sistema muestra
    "Con copia cifrada fuera del servidor".
+7. **En producción la copia externa es obligatoria**: si falta `RESPALDO_DISCO_EXTERNO` o `RESPALDO_CLAVE`,
+   `chilinga:respaldo` guarda igual el backup local pero termina con error, así no manda el ping de
+   `HEARTBEAT_URL_RESPALDO` y el monitoreo avisa. Si aceptás el riesgo de tener los backups solo en el
+   volumen de Railway (si se pierde el volumen, se pierden la base y sus copias), poné
+   `RESPALDO_PERMITIR_SOLO_LOCAL=true`.
 
 ### 5. Sentry (errores)
 
@@ -118,7 +123,7 @@ En Healthchecks.io (gratis) o Better Stack, creá dos checks:
 | `HEARTBEAT_URL_RESPALDO` | 1 día | 2 h |
 
 Ponelas en el servicio scheduler (o en el web mientras `SCHEDULER_EN_WEB=1`). El respaldo solo hace ping
-si salió bien, incluida la copia externa cuando está configurada.
+si salió bien, incluida la copia externa (obligatoria en producción salvo `RESPALDO_PERMITIR_SOLO_LOCAL=true`).
 
 ### 7. Worker (opcional, cuando haya trabajos en cola)
 
@@ -153,6 +158,7 @@ Los archivos existentes (comprobantes, biblioteca, archivo histórico) **no** se
 | `SENTRY_LARAVEL_DSN` | — | Sentry apagado si está vacío |
 | `AWS_*` | — | S3 / R2 |
 | `RESPALDO_DISCO_EXTERNO` / `RESPALDO_CLAVE` / `RESPALDO_EXTERNO_CONSERVAR` | — / — / `30` | copia cifrada del backup |
+| `RESPALDO_PERMITIR_SOLO_LOCAL` | `false` | `true` = en producción, el respaldo sin copia externa no falla (riesgo aceptado) |
 | `ARCHIVOS_DISCO` | `local` | disco `archivos` |
 | `HEARTBEAT_URL_SCHEDULER` / `HEARTBEAT_SCHEDULER_MINUTOS` / `HEARTBEAT_URL_RESPALDO` | — / `10` / — | monitoreo |
 
