@@ -338,12 +338,25 @@ class RegistroPagoService
      * Alumnos que pueden sumarse a un pago de esta cuota: le aplica la cuota (bloque, sede
      * o general; lista de alumnos si la tiene) y todavía no la pagaron.
      *
+     * Con $user, solo alumnos de las sedes donde puede cobrar (mismo criterio que el listado de
+     * cuotas para cobrar: AmbitoSedeService). Los saldos se calculan en lote (saldosDeCuota).
+     *
      * @return list<array{id: int, nombre_apellido: string, sede_nombre: ?string, bloque_nombre: string}>
      */
-    public function alumnosParaCuota(Cuota $cuota, ?int $exceptoPagoId = null): array
+    public function alumnosParaCuota(Cuota $cuota, ?int $exceptoPagoId = null, ?User $user = null): array
     {
         $cuota->loadMissing(['bloque.sede', 'sede']);
         $query = Alumno::query()->where('activo', true)->orderBy('nombre_apellido')->with('sede');
+        if ($user) {
+            $ambito = app(AmbitoSedeService::class);
+            $filtro = $ambito->idsPara($user, self::permisoCobro($user));
+            if ($filtro !== null) {
+                if (! $ambito->cuotaTocaSedes($cuota, $filtro)) {
+                    return [];
+                }
+                $ambito->aplicarAlumnos($query, $filtro);
+            }
+        }
         $alcance = $cuota->alcanceNormalizado();
 
         if ($alcance === Cuota::ALCANCE_BLOQUE) {
@@ -368,19 +381,23 @@ class RegistroPagoService
         if ($soloCuota->isNotEmpty()) {
             $query->whereIn('alumnos.id', $soloCuota->all());
         }
-        $estado = app(EstadoCuentaService::class);
+        $alumnos = $query->get(['alumnos.id', 'alumnos.nombre_apellido', 'alumnos.sede_id']);
+        $saldos = app(EstadoCuentaService::class)->saldosDeCuota($cuota, $alumnos->pluck('id')->map(fn ($id) => (int) $id)->all(), $exceptoPagoId);
 
-        return $query->get(['alumnos.id', 'alumnos.nombre_apellido', 'alumnos.sede_id'])
-            ->filter(function (Alumno $a) use ($estado, $cuota, $exceptoPagoId) {
-                $item = $estado->itemCuota($a, $cuota, $exceptoPagoId);
-
-                return $item !== null && (float) $item['saldo'] > 0.005;
-            })->map(fn (Alumno $a) => [
+        return $alumnos
+            ->filter(fn (Alumno $a) => ($saldos[(int) $a->id] ?? 0.0) > 0.005)
+            ->map(fn (Alumno $a) => [
                 'id' => $a->id,
                 'nombre_apellido' => $a->nombre_apellido,
                 'sede_nombre' => $a->sede?->nombre,
                 'bloque_nombre' => $ctx,
             ])->values()->all();
+    }
+
+    /** Permiso con el que se arma la lista: cobrar (pagos.create) o, si solo edita, pagos.update. */
+    public static function permisoCobro(User $user): string
+    {
+        return $user->acceso()->puede('pagos.create') ? 'pagos.create' : 'pagos.update';
     }
 
     private function guardarArchivo(UploadedFile $upload): string
