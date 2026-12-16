@@ -19,6 +19,8 @@ export function Pantalla({ children, refrescando, onRefrescar, scroll = true }: 
       <ScrollView
         contentContainerStyle={s.contenido}
         refreshControl={onRefrescar ? <RefreshControl refreshing={!!refrescando} onRefresh={onRefrescar} tintColor={C.acento} /> : undefined}
+        // iOS: el contenido se corre solo para que el teclado no tape el campo activo.
+        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
