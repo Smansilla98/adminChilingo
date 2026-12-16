@@ -105,6 +105,8 @@
 @endsection
 
 @push('scripts')
+{{-- Chart.js solo en las vistas con gráficos (antes se cargaba en todo el panel). --}}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
 (function () {
     if (!window.Chart) return;

@@ -1,7 +1,8 @@
 {{-- Preferencias de apariencia del usuario: tema (claro/oscuro/sistema), acento y fuentes. --}}
 @php
     $aparienciaTema = \App\Support\AparienciaTema::DEFAULTS;
-    if (auth()->check() && \Illuminate\Support\Facades\Schema::hasColumn('users', 'apariencia_json') && is_array(auth()->user()->apariencia_json ?? null)) {
+    // Sin Schema::hasColumn en cada request: si la columna no existe, el atributo llega null.
+    if (auth()->check() && is_array(auth()->user()->apariencia_json ?? null)) {
         $aparienciaTema = \App\Support\AparienciaTema::normalizar(auth()->user()->apariencia_json);
     }
     $temaForzado = $temaForzado ?? null;

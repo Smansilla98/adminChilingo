@@ -302,19 +302,11 @@ class AparienciaTema
     public static function googleFontsUrl(array $tema): string
     {
         $tema = self::normalizar($tema);
-        $families = [];
-        $d = self::FUENTES_TITULO[$tema['font_display']]['google'] ?? null;
-        $b = self::FUENTES_CUERPO[$tema['font_body']]['google'] ?? null;
-        if ($d) {
-            $families[] = 'family='.$d;
-        }
-        if ($b && $b !== $d) {
-            $families[] = 'family='.$b;
-        }
-        // Mono siempre disponible
-        $families[] = 'family=JetBrains+Mono:wght@400;600';
 
-        return 'https://fonts.googleapis.com/css2?'.implode('&', $families).'&display=swap';
+        return self::urlFuentes([
+            self::FUENTES_TITULO[$tema['font_display']]['google'] ?? null,
+            self::FUENTES_CUERPO[$tema['font_body']]['google'] ?? null,
+        ]);
     }
 
     /**
@@ -322,17 +314,32 @@ class AparienciaTema
      */
     public static function googleFontsUrlCompleta(): string
     {
-        $seen = [];
-        $families = [];
-        foreach (array_merge(self::FUENTES_TITULO, self::FUENTES_CUERPO) as $meta) {
-            $g = $meta['google'];
-            if (isset($seen[$g])) {
-                continue;
+        return self::urlFuentes(array_column(array_merge(array_values(self::FUENTES_TITULO), array_values(self::FUENTES_CUERPO)), 'google'));
+    }
+
+    /**
+     * Arma una sola URL de Google Fonts: una familia repetida (p. ej. Lato en títulos y cuerpo)
+     * se pide una vez, con la unión de sus pesos. Mono siempre disponible.
+     *
+     * @param  list<string|null>  $specs  «Familia:wght@400;700»
+     */
+    private static function urlFuentes(array $specs): string
+    {
+        $specs[] = 'JetBrains+Mono:wght@400;600';
+        $pesos = [];
+        foreach (array_filter($specs) as $spec) {
+            [$familia, $eje] = array_pad(explode(':wght@', $spec, 2), 2, '');
+            $pesos[$familia] ??= [];
+            foreach (array_filter(explode(';', $eje)) as $peso) {
+                $pesos[$familia][(int) $peso] = true;
             }
-            $seen[$g] = true;
-            $families[] = 'family='.$g;
         }
-        $families[] = 'family=JetBrains+Mono:wght@400;600';
+
+        $families = [];
+        foreach ($pesos as $familia => $lista) {
+            ksort($lista);
+            $families[] = 'family='.$familia.($lista ? ':wght@'.implode(';', array_keys($lista)) : '');
+        }
 
         return 'https://fonts.googleapis.com/css2?'.implode('&', $families).'&display=swap';
     }

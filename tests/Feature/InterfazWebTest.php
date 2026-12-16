@@ -128,6 +128,21 @@ class InterfazWebTest extends TestCase
         $this->assertTrue(AparienciaTema::estiloPersonalizado(['accent' => '#465fff']));
     }
 
+    public function test_lato_se_pide_una_sola_vez_a_google_fonts(): void
+    {
+        $url = AparienciaTema::googleFontsUrl(AparienciaTema::DEFAULTS);
+        $this->assertSame(1, substr_count($url, 'family=Lato'));
+        $this->assertStringContainsString('family=Lato:wght@400;700;900', $url);
+        $this->assertSame(1, substr_count(AparienciaTema::googleFontsUrlCompleta(), 'family=Lato'));
+    }
+
+    public function test_chart_js_solo_se_carga_en_las_vistas_con_graficos(): void
+    {
+        $user = $this->usuario('Ana');
+        $html = $this->actingAs($user)->get(route('apariencia.edit'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('chart.umd', $html);
+    }
+
     public function test_la_migracion_pasa_a_naranja_solo_el_azul_por_defecto_viejo(): void
     {
         $viejo = $this->usuario('Viejo');
