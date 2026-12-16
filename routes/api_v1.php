@@ -298,8 +298,9 @@ Route::middleware(['auth:sanctum', 'activo', 'clave', 'throttle:api'])->group(fu
     Route::post('partituras/{slug}/archivo', [PartituraController::class, 'subirArchivo'])->middleware('permiso:partituras.admin')->name('partituras.archivo.subir');
     Route::get('partituras/{slug}/versiones', [PartituraController::class, 'versiones'])->name('partituras.versiones');
     Route::get('partituras/{slug}/versiones/{numero}', [PartituraController::class, 'version'])->whereNumber('numero')->name('partituras.version');
-    Route::put('partituras/{slug}/score', [PartituraController::class, 'guardarScore'])->middleware('permiso:partituras.admin')->name('partituras.score');
-    Route::put('partituras/{slug}', [PartituraController::class, 'update'])->middleware('permiso:partituras.admin')->name('partituras.update');
+    // Editar la partitura y el texto del toque: misma regla que la web (EdicionPrograma, partituras.edit o admin).
+    Route::put('partituras/{slug}/score', [PartituraController::class, 'guardarScore'])->name('partituras.score');
+    Route::put('partituras/{slug}', [PartituraController::class, 'update'])->name('partituras.update');
     Route::delete('partituras/{slug}', [PartituraController::class, 'destroy'])->middleware('permiso:partituras.admin')->name('partituras.destroy');
     Route::get('partituras/{slug}', [PartituraController::class, 'show'])->name('partituras.show');
     // === Equipo E: grabación de referencia, exportación y transcripción ===

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Acceso\EdicionPrograma;
 use App\Http\Controllers\Controller;
 use App\Models\ProgramaRitmo;
 use App\Services\PartituraHistorialService;
@@ -129,8 +130,9 @@ class PartituraController extends Controller
     /** Guarda la notación v4. La app escribe la grilla; el servidor normaliza. */
     public function guardarScore(Request $request, string $slug): JsonResponse
     {
-        abort_unless($request->user()->acceso()->puede('partituras.admin'), 403);
-        $toque = ProgramaRitmo::query()->where('slug', $slug)->firstOrFail();
+        // Igual que el editor web (programa.toque.editor.guardar): partituras.edit o partituras.admin.
+        abort_unless(EdicionPrograma::puedeEditar($request->user()), 403, 'Para editar la partitura hace falta permiso de edición de partituras.');
+        $toque = $this->visible($request, $slug);
         $data = $request->validate([
             'score' => 'required|array',
         ]);
@@ -198,8 +200,15 @@ class PartituraController extends Controller
     /** Datos del toque, incluida la notación para escribirla y escucharla. */
     public function update(Request $request, string $slug): JsonResponse
     {
-        abort_unless($request->user()->acceso()->puede('partituras.admin'), 403);
-        $toque = ProgramaRitmo::query()->where('slug', $slug)->firstOrFail();
+        // Como la edición web del toque: autor y resumen con permiso de edición; el nombre y
+        // la publicación quedan para administración del programa.
+        abort_unless(EdicionPrograma::puedeEditar($request->user()), 403, 'Para editar el toque hace falta permiso de edición de partituras.');
+        $toque = $this->visible($request, $slug);
+        abort_if(
+            ($request->has('nombre') || $request->has('publicado')) && ! $request->user()->acceso()->puede('partituras.admin'),
+            403,
+            'Sólo administración del programa puede cambiar el nombre o la publicación del toque.'
+        );
         $data = $request->validate([
             'nombre' => 'sometimes|required|string|max:255',
             'autor' => 'nullable|string|max:500',
