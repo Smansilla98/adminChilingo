@@ -16,16 +16,18 @@ use Illuminate\View\View;
 /** Ciclo lectivo y reinscripción (web): abrir el ciclo, ver quién se reinscribió y dar de baja. */
 class CicloLectivoController extends Controller
 {
-    public function index(): View
+    public function index(Request $request, CicloLectivoService $servicio): View
     {
         return view('ciclos.index', [
             'ciclos' => CicloLectivo::query()->orderByDesc('anio')->get(),
             'anioSugerido' => (int) now()->year + 1,
+            'puedeAbrir' => $servicio->puedeAbrir($request->user()),
         ]);
     }
 
     public function store(Request $request, CicloLectivoService $servicio): RedirectResponse
     {
+        abort_unless($servicio->puedeAbrir($request->user()), 403);
         $datos = $request->validate([
             'anio' => ['required', 'integer', 'between:2000,2100', 'unique:ciclos_lectivos,anio'],
             'nombre' => ['nullable', 'string', 'max:80'],
@@ -42,8 +44,7 @@ class CicloLectivoController extends Controller
         $estado = in_array($request->query('estado'), [Reinscripcion::PENDIENTE, Reinscripcion::CONFIRMADA, Reinscripcion::BAJA], true)
             ? $request->query('estado') : null;
 
-        $reinscripciones = Reinscripcion::query()->with('alumno')
-            ->where('ciclo_lectivo_id', $ciclo->id)
+        $reinscripciones = $servicio->reinscripcionesVisibles($ciclo, $request->user())->with('alumno')
             ->when($estado, fn ($q) => $q->where('estado', $estado))
             ->orderBy('estado')->get()
             ->sortBy(fn (Reinscripcion $r) => mb_strtolower((string) $r->alumno?->nombre_apellido));
@@ -51,7 +52,7 @@ class CicloLectivoController extends Controller
         return view('ciclos.show', [
             'ciclo' => $ciclo,
             'reinscripciones' => $reinscripciones,
-            'resumen' => $servicio->resumen($ciclo),
+            'resumen' => $servicio->resumen($ciclo, $request->user()),
             'estado' => $estado,
             'calendario' => CalendarioAcademico::para($ciclo),
             'modulos' => $ciclo->modulos()->orderBy('id')->get(),

@@ -11,7 +11,7 @@
     <div class="alert alert-danger" role="alert"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
 @endif
 
-@can('alumnos.update')
+@if($puedeAbrir ?? false)
 <div class="ito-card p-4 mb-4" style="max-width: 760px">
     <h2 class="h6">Abrir un ciclo nuevo</h2>
     <p class="text-muted small">El ciclo va de marzo a febrero para las cuotas. Crea una reinscripción pendiente para cada alumno activo y les avisa. No cambia cuotas, pagos ni asistencias.</p>
@@ -22,7 +22,7 @@
         <div class="col-12"><button class="btn btn-primary">Abrir ciclo y avisar</button></div>
     </form>
 </div>
-@endcan
+@endif
 
 <div class="table-responsive">
     <table class="table align-middle">

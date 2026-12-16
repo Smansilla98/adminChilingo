@@ -51,6 +51,7 @@ class CicloLectivoController extends Controller
 
     public function store(Request $request, CicloLectivoService $servicio): JsonResponse
     {
+        abort_unless($servicio->puedeAbrir($request->user()), 403);
         $datos = $request->validate([
             'anio' => ['required', 'integer', 'between:2000,2100', 'unique:ciclos_lectivos,anio'],
             'nombre' => ['nullable', 'string', 'max:80'],
@@ -65,13 +66,12 @@ class CicloLectivoController extends Controller
     public function reinscripciones(Request $request, CicloLectivo $ciclo, CicloLectivoService $servicio): JsonResponse
     {
         $estado = $request->query('estado');
-        $lista = Reinscripcion::query()->with('alumno:id,nombre_apellido')
-            ->where('ciclo_lectivo_id', $ciclo->id)
+        $lista = $servicio->reinscripcionesVisibles($ciclo, $request->user())->with('alumno:id,nombre_apellido')
             ->when(in_array($estado, [Reinscripcion::PENDIENTE, Reinscripcion::CONFIRMADA, Reinscripcion::BAJA], true), fn ($q) => $q->where('estado', $estado))
             ->get();
 
         return response()->json([
-            'resumen' => $servicio->resumen($ciclo),
+            'resumen' => $servicio->resumen($ciclo, $request->user()),
             'data' => $lista->map(fn (Reinscripcion $r) => [
                 'id' => $r->id,
                 'alumno_id' => $r->alumno_id,
