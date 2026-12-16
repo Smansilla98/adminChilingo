@@ -46,8 +46,8 @@ class GiraPresentador
     public function config(VillaGesellConfig $c): array
     {
         return [
-            'fecha_inicio' => $c->fecha_inicio?->toDateString(),
-            'fecha_fin' => $c->fecha_fin?->toDateString(),
+            'fecha_inicio' => $c->fecha_inicio->toDateString(),
+            'fecha_fin' => $c->fecha_fin->toDateString(),
             'cupo_maximo' => (int) $c->cupo_maximo,
             'aporte_esperado' => (float) $c->aporte_esperado,
             'notas' => $c->notas,

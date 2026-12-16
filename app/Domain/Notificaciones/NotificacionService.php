@@ -23,10 +23,21 @@ class NotificacionService
 {
     public const CANALES = ['interna', 'push', 'mail', 'whatsapp'];
 
-    /** Canales que se ofrecen en pantalla (WhatsApp sólo si está habilitado). */
+    /**
+     * Canales que se ofrecen en pantalla (WhatsApp sólo si está habilitado).
+     *
+     * @return list<string>
+     */
     public static function canalesOfrecidos(): array
     {
-        return array_values(array_filter(self::CANALES, fn (string $c) => $c !== 'whatsapp' || WhatsAppService::habilitado()));
+        $canales = [];
+        foreach (self::CANALES as $canal) {
+            if ($canal !== 'whatsapp' || WhatsAppService::habilitado()) {
+                $canales[] = $canal;
+            }
+        }
+
+        return $canales;
     }
 
     /** Debe coincidir con CANAL_ANDROID de mobile/src/lib/push.ts. */

@@ -109,24 +109,6 @@ parameters:
 			path: app/Domain/VillaGesell/VillaGesellAdmin.php
 
 		-
-			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 1
-			path: app/Http/Controllers/AparienciaController.php
-
-		-
-			message: '#^Offset ''tema'' on string\|null on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Controllers/AparienciaController.php
-
-		-
-			message: '#^Parameter \#1 \$raw of static method App\\Support\\AparienciaTema\:\:normalizar\(\) expects array\<string, mixed\>\|null, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/AparienciaController.php
-
-		-
 			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 4
@@ -137,18 +119,6 @@ parameters:
 			identifier: method.notFound
 			count: 2
 			path: app/Http/Controllers/Api/V1/ArchivoController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:publicadas\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/Api/V1/ArchivoGestionController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: non\-empty\-array\<string, mixed\>, Closure\(App\\Models\\ArchivoFoto\)\: non\-empty\-array\<string, mixed\> given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Api/V1/ArchivoGestionController.php
 
 		-
 			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
@@ -289,18 +259,6 @@ parameters:
 			path: app/Http/Controllers/Api/V1/UsuarioController.php
 
 		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: app/Http/Controllers/Api/V1/VillaGesellController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:publicadas\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/Archivo/GestionController.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: mixed$#'
 			identifier: match.unhandled
 			count: 1
@@ -311,12 +269,6 @@ parameters:
 			identifier: method.notFound
 			count: 4
 			path: app/Http/Controllers/Archivo/PublicoController.php
-
-		-
-			message: '#^Instanceof between Carbon\\Carbon and Carbon\\Carbon will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 2
-			path: app/Http/Controllers/CalendarioController.php
 
 		-
 			message: '#^Comparison operation "\>" between int\<1, max\> and 0 is always true\.$#'
@@ -421,12 +373,6 @@ parameters:
 			path: app/Models/Profesor.php
 
 		-
-			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 1
-			path: app/Models/User.php
-
-		-
 			message: '#^Parameter \#1 \$inicio of static method App\\Support\\VillaGesellCalculo\:\:cantidadDias\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon given\.$#'
 			identifier: argument.type
 			count: 1
@@ -527,30 +473,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Services/RecordatorioChatbotService.php
-
-		-
-			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 1
-			path: app/Support/AparienciaTema.php
-
-		-
-			message: '#^Result of \|\| is always true\.$#'
-			identifier: booleanOr.alwaysTrue
-			count: 1
-			path: app/Support/AparienciaTema.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between ''DM\+Sans\:wght@400…''\|''IBM\+Plex\+Sans\:wght…''\|''Inter\:wght@400;500…''\|''Manrope\:wght@400…''\|''Nunito\+Sans\:wght…''\|''Source\+Sans\+3\:wght…'' and ''DM\+Sans\:wght@500…''\|''Manrope\:wght@500…''\|''Outfit\:wght@500;600…''\|''Sora\:wght@500;600…''\|''Space\+Grotesk\:wght…''\|null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Support/AparienciaTema.php
-
-		-
-			message: '#^Unreachable statement \- code above always terminates\.$#'
-			identifier: deadCode.unreachable
-			count: 1
-			path: app/Support/AparienciaTema.php
 
 		-
 			message: '#^Offset ''den'' on array\{num\: int, den\: int\} on left side of \?\? always exists and is not nullable\.$#'

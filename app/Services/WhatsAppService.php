@@ -138,7 +138,11 @@ class WhatsAppService
      * Envía una plantilla de Twilio Content (ContentSid) por WhatsApp. Es la forma que exige el remitente
      * cuando el texto libre se rechaza (error «ContentSid Required»). Devuelve la misma forma que send().
      *
-     * @param  array<string, string>  $variables  Variables de la plantilla: {{1}} => variables['1'].
+     * Twilio espera contentVariables como objeto JSON con claves string ({"1": "..."}). PHP convierte
+     * la clave '1' en el entero 1, así que el array llega con claves int; el cast a objeto del
+     * json_encode las vuelve a emitir como "1", "2"… (ver WhatsAppContentTemplateTest).
+     *
+     * @param  array<int|string, string>  $variables  Variables de la plantilla: {{1}} => variables['1'].
      * @param  array{tipo?: string, alumno_id?: int|null, user_id?: int|null, cuota_id?: int|null}  $context
      * @return array<string, mixed>
      */

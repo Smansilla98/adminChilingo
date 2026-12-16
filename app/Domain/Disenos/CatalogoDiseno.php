@@ -21,12 +21,13 @@ class CatalogoDiseno
      * Plantillas de La Chilinga + generales (database/data/disenos-plantillas.json) y
      * plantillas de estudio: diseños sin dueño del editor anterior (se copian, no se editan).
      *
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, non-empty-array<string, mixed>>
      */
     public function plantillas(): Collection
     {
-        $fijas = collect(json_decode((string) file_get_contents(database_path('data/disenos-plantillas.json')), true) ?: [])
-            ->map(fn (array $t) => $t + ['thumbnail_url' => null]);
+        /** @var list<array<string, mixed>> $json plantillas versionadas en el repo */
+        $json = json_decode((string) file_get_contents(database_path('data/disenos-plantillas.json')), true) ?: [];
+        $fijas = collect($json)->map(fn (array $t) => $t + ['thumbnail_url' => null]);
 
         $estudio = Diseno::query()->whereNull('user_id')->latest()->limit(50)->get()->map(fn (Diseno $d) => [
             'id' => 'estudio-'.$d->id,
@@ -39,7 +40,7 @@ class CatalogoDiseno
             'sort_order' => 50,
         ]);
 
-        return $fijas->concat($estudio)->sortBy('sort_order');
+        return $fijas->concat($estudio)->sortBy('sort_order')->values();
     }
 
     /** Pestaña "Marca": logos, kit de marca, mockups y fotos de la Biblioteca. */

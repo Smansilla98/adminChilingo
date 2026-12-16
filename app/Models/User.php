@@ -15,6 +15,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 /**
  * @property int|null $persona_id identidad única (tabla personas); la agregó una migración posterior
+ * @property array<string, mixed>|null $apariencia_json preferencias de tema (cast array; columna json nullable)
  * @property-read \App\Models\Profesor|null $profesor
  * @property-read \App\Models\Alumno|null $alumno
  */
