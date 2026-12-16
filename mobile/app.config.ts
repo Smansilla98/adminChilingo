@@ -63,6 +63,13 @@ const config: ExpoConfig = {
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Permisos que agregan librerías pero la app no usa: los archivos se guardan en la caché de la
+    // app, las fotos llegan por el selector del sistema y se comparten con la hoja de compartir.
+    blockedPermissions: [
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+    ],
     softwareKeyboardLayoutMode: 'resize',
   },
   web: {
