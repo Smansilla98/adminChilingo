@@ -39,31 +39,7 @@ class EspacioAlumnoService
         }
 
         $alumno->loadMissing(['bloques.horarios', 'bloques.sede', 'bloque.horarios', 'bloque.sede', 'sede']);
-        $diaIso = (int) now()->isoWeekday();
-        $proximaClase = null;
-        foreach ($alumno->bloques->isNotEmpty() ? $alumno->bloques : collect([$alumno->bloque])->filter() as $bloque) {
-            $h = $bloque->horarios?->firstWhere('dia_semana', $diaIso)
-                ?? $bloque->horarios?->sortBy('dia_semana')->first();
-            if ($h && $proximaClase === null) {
-                $proximaClase = [
-                    'bloque' => $bloque->nombre,
-                    'sede' => $bloque->sede->nombre ?? $alumno->sede->nombre ?? null,
-                    'dia' => BloqueHorario::DIAS_SEMANA[$h->dia_semana] ?? '',
-                    'hora' => $h->hora_inicio ? $h->hora_inicio?->format('H:i') : null,
-                    'es_hoy' => (int) $h->dia_semana === $diaIso,
-                ];
-            }
-            if ($h && (int) $h->dia_semana === $diaIso) {
-                $proximaClase = [
-                    'bloque' => $bloque->nombre,
-                    'sede' => $bloque->sede->nombre ?? $alumno->sede->nombre ?? null,
-                    'dia' => BloqueHorario::DIAS_SEMANA[$h->dia_semana] ?? '',
-                    'hora' => $h->hora_inicio ? $h->hora_inicio?->format('H:i') : null,
-                    'es_hoy' => true,
-                ];
-                break;
-            }
-        }
+        $proximaClase = $this->proximaClase($alumno);
 
         $asistencias = Asistencia::query()
             ->where('alumno_id', $alumno->id)
@@ -105,6 +81,45 @@ class EspacioAlumnoService
         }
 
         return compact('proximaClase', 'asistencias', 'proximoPaso', 'eventos', 'estadoCuota', 'deuda');
+    }
+
+    /**
+     * Próxima clase real a partir de ahora entre todos los bloques del alumno: si hoy
+     * hay clase y todavía no empezó, es hoy; si no, el siguiente día con clase de la
+     * semana (con vuelta: el domingo pasa al lunes siguiente).
+     *
+     * @return array{bloque: string, sede: ?string, dia: string, hora: ?string, fecha: string, es_hoy: bool}|null
+     */
+    public function proximaClase(Alumno $alumno): ?array
+    {
+        $ahora = now();
+        $bloques = $alumno->bloques->isNotEmpty() ? $alumno->bloques : collect([$alumno->bloque])->filter();
+        $mejor = null;
+        foreach ($bloques as $bloque) {
+            foreach ($bloque->horarios as $h) {
+                $hora = $h->hora_inicio->format('H:i');
+                $dias = ((int) $h->dia_semana - $ahora->isoWeekday() + 7) % 7;
+                $cuando = $ahora->copy()->startOfDay()->addDays($dias)->setTimeFromTimeString($hora);
+                if ($cuando->lessThanOrEqualTo($ahora)) {
+                    $cuando->addWeek();
+                }
+                if ($mejor === null || $cuando->lt($mejor['cuando'])) {
+                    $mejor = ['cuando' => $cuando, 'bloque' => $bloque, 'horario' => $h, 'hora' => $hora];
+                }
+            }
+        }
+        if ($mejor === null) {
+            return null;
+        }
+
+        return [
+            'bloque' => $mejor['bloque']->nombre,
+            'sede' => $mejor['bloque']->sede->nombre ?? $alumno->sede->nombre ?? null,
+            'dia' => BloqueHorario::DIAS_SEMANA[$mejor['horario']->dia_semana] ?? '',
+            'hora' => $mejor['hora'],
+            'fecha' => $mejor['cuando']->toDateString(),
+            'es_hoy' => $mejor['cuando']->isSameDay($ahora),
+        ];
     }
 
     /**

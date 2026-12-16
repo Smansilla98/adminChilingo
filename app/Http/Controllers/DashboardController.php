@@ -6,6 +6,7 @@ use App\Services\AmbitoSedeService;
 use App\Services\Dashboard\DashboardAdminService;
 use App\Services\Dashboard\DashboardProfesorService;
 use App\Services\EspacioAlumnoService;
+use App\Support\FichasAlumno;
 use Illuminate\Database\QueryException;
 
 /**
@@ -54,11 +55,8 @@ class DashboardController extends Controller
 
     private function dashboardAlumno()
     {
-        $user = auth()->user();
-        $alumno = $user->alumno;
-        if ($alumno) {
-            $alumno->loadMissing('sede');
-        }
+        // Misma resolución que «Mi cuota»: ficha activa por cuenta o por persona vinculada.
+        $alumno = FichasAlumno::delUsuario(auth()->user())->first();
 
         $espacio = app(EspacioAlumnoService::class)->armar($alumno);
 
