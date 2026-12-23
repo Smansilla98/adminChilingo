@@ -9,6 +9,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/partitura.js',
+                'resources/js/estudio.js',
                 'resources/js/sedes-mapa.js',
                 'resources/css/archivo-gestion.css',
                 'resources/css/archivo.css',

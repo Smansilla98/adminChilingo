@@ -132,11 +132,14 @@ Route::prefix('programa')->middleware('throttle:60,1')->group(function () {
     Route::get('/discografia/{disco}', [DiscografiaController::class, 'show'])->name('programa.discos.show');
     Route::get('/discografia/{disco}/portada', [DiscografiaController::class, 'portada'])->name('programa.discos.portada');
     Route::get('/sedes', SedesMapaController::class)->name('programa.sedes');
+    // Estudio: kit de batucada (teclado, pantalla o MIDI), mezclador, metrónomo y reproductor.
+    Route::get('/estudio', [\App\Http\Controllers\EstudioController::class, 'index'])->name('programa.estudio');
     // Material de cada toque: pide cuenta; un alumno ve hasta el año que cursa.
     Route::middleware('material')->group(function () {
         Route::get('/toque/{programaRitmo:slug}', [ProgramaController::class, 'showToque'])->name('programa.toque.show');
         Route::get('/toque/{programaRitmo:slug}/archivo', [ProgramaController::class, 'descargarMedio'])->name('programa.toque.archivo');
         Route::get('/toque/{programaRitmo:slug}/parte/{instrumento}', [PartituraController::class, 'parte'])->name('programa.toque.parte');
+        Route::get('/toque/{programaRitmo:slug}/estudio', [\App\Http\Controllers\EstudioController::class, 'toque'])->name('programa.toque.estudio');
         Route::get('/toque/{programaRitmo:slug}/editor', [PartituraController::class, 'editor'])->name('programa.toque.editor');
         Route::post('/toque/{programaRitmo:slug}/editor', [PartituraController::class, 'guardar'])
             ->middleware(['throttle:20,1', 'edicion.programa'])

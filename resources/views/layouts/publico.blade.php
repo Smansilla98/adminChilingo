@@ -20,12 +20,13 @@
         <x-brand-logo variant="sidebar" />
         <span>
             <strong>@yield('publico-brand', 'La Chilinga')</strong>
-            <small>Programa · Partituras · Muestras · Biblioteca · Agenda</small>
+            <small>Programa · Partituras · Estudio · Muestras · Biblioteca · Agenda</small>
         </span>
     </a>
     <nav class="biblio-nav">
         <a href="{{ route('programa.index') }}" class="{{ request()->routeIs('programa.index') || request()->routeIs('programa.toque.show') ? 'is-active' : '' }}">Programa</a>
         <a href="{{ route('programa.partituras.index') }}" class="{{ request()->routeIs('programa.partituras.*') || request()->routeIs('programa.toque.parte') || request()->routeIs('programa.toque.editor') || request()->routeIs('programa.toque.partitura.*') ? 'is-active' : '' }}">Partituras</a>
+        <a href="{{ route('programa.estudio') }}" class="{{ request()->routeIs('programa.estudio') ? 'is-active' : '' }}">Estudio</a>
         <a href="{{ route('muestras.index') }}" class="{{ request()->routeIs('muestras.*') ? 'is-active' : '' }}">Muestras</a>
         <a href="{{ route('comunidad.agenda') }}" class="{{ request()->routeIs('comunidad.agenda') ? 'is-active' : '' }}">Agenda</a>
         <a href="{{ route('biblioteca.index') }}" class="{{ request()->routeIs('biblioteca.index') || request()->routeIs('biblioteca.show') ? 'is-active' : '' }}">Biblioteca</a>
