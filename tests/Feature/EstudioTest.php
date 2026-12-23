@@ -80,8 +80,95 @@ class EstudioTest extends TestCase
         $this->get(route('programa.estudio'))->assertOk()->assertSee('Toque de tercero');
     }
 
+    private function editorDePartituras()
+    {
+        $persona = $this->persona('Profe Editor');
+        $this->asignarPermiso($persona, 'partituras.edit');
+
+        return $this->usuario('Profe Editor', $persona);
+    }
+
+    private function scoreConGolpe(string $titulo = 'Nuevo'): array
+    {
+        $score = PartituraScore::vacia($titulo);
+        $score['sections'][0]['measures'][0]['voces']['surdo_grave'] = [['dur' => 'q', 'stroke' => 'nota', 'digitacion' => 'D']];
+
+        return $score;
+    }
+
+    public function test_quien_edita_ve_los_toques_sin_partitura_para_crearla(): void
+    {
+        $this->toque('Sin digital', 1, false);
+        $this->actingAs($this->editorDePartituras());
+
+        $this->get(route('programa.estudio'))->assertOk()
+            ->assertSee('data-puede-editar="1"', false)
+            ->assertSee('Sin digital');
+
+        $this->getJson(route('programa.toque.estudio', '1-sin-digital'))
+            ->assertOk()
+            ->assertJsonPath('nombre', 'Sin digital')
+            ->assertJsonPath('score', null);
+    }
+
+    public function test_quien_edita_guarda_la_partitura_escrita_en_el_estudio(): void
+    {
+        $toque = $this->toque('Sin digital', 1, false);
+        $this->actingAs($this->editorDePartituras());
+
+        $this->postJson(route('programa.toque.editor.guardar', $toque), ['score' => $this->scoreConGolpe(), 'editor_nombre' => 'Estudio', 'nota' => 'Desde el Estudio'])
+            ->assertOk()->assertJsonPath('ok', true);
+
+        $score = $toque->fresh()->mediosNormalizados()['partitura_score'];
+        $this->assertTrue(PartituraScore::tieneGolpes($score));
+        $this->assertSame('D', $score['sections'][0]['measures'][0]['voces']['surdo_grave'][0]['digitacion']);
+    }
+
+    public function test_un_ritmo_nuevo_se_guarda_como_muestra_y_se_vuelve_a_abrir(): void
+    {
+        $this->actingAs($this->editorDePartituras());
+
+        $r = $this->postJson(route('muestras.estudio.store'), ['nombre' => 'Ijexá de prueba', 'score' => $this->scoreConGolpe(), 'editor_nombre' => 'x'])
+            ->assertCreated()->assertJsonPath('ok', true);
+        $slug = $r->json('slug');
+
+        $this->getJson(route('muestras.estudio', $slug))->assertOk()
+            ->assertJsonPath('nombre', 'Ijexá de prueba')
+            ->assertJsonPath('score.title', 'Ijexá de prueba');
+        $this->assertSame('Profe Editor', \App\Models\Muestra::query()->where('slug', $slug)->value('editado_por'));
+
+        $this->postJson(route('muestras.estudio.store'), ['nombre' => 'Vacía', 'score' => PartituraScore::vacia('Vacía'), 'editor_nombre' => 'x'])
+            ->assertStatus(422);
+    }
+
+    public function test_sin_permiso_no_se_guarda_nada(): void
+    {
+        $toque = $this->toque('Toque de segundo', 2);
+        $this->actingAs($this->alumnoDeSegundo());
+
+        $this->get(route('programa.estudio'))->assertOk()->assertSee('data-puede-editar="0"', false);
+        $this->postJson(route('muestras.estudio.store'), ['nombre' => 'Intruso', 'score' => $this->scoreConGolpe()])->assertForbidden();
+        $this->postJson(route('programa.toque.editor.guardar', $toque), ['score' => $this->scoreConGolpe(), 'editor_nombre' => 'Ana'])->assertForbidden();
+        $this->assertSame(0, \App\Models\Muestra::query()->count());
+
+        auth()->logout();
+        $this->postJson(route('muestras.estudio.store'), ['nombre' => 'Intruso', 'score' => $this->scoreConGolpe()])->assertUnauthorized();
+    }
+
     public function test_el_menu_publico_lleva_al_estudio(): void
     {
         $this->get(route('programa.index'))->assertOk()->assertSee(route('programa.estudio'), false);
+    }
+
+    public function test_la_partitura_de_un_toque_y_una_muestra_se_abren_en_el_estudio(): void
+    {
+        $toque = $this->toque('Samba reggae', 1);
+        $this->actingAs($this->admin());
+        $this->get(route('programa.toque.show', $toque))->assertOk()
+            ->assertSee(route('programa.estudio', ['toque' => $toque->slug]), false);
+
+        $muestra = \App\Models\Muestra::query()->create(['nombre' => 'Ijexá', 'tempo' => 90]);
+        $this->get(route('muestras.show', $muestra))->assertOk()
+            ->assertSee(route('programa.estudio', ['muestra' => $muestra->slug]), false);
     }
 }

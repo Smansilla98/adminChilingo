@@ -12,6 +12,7 @@ import {
 import { AudioEstudio } from './estudio/motor.js';
 import { canciones, listas, sonidos, nuevoId, leerAjustes, guardarAjustes } from './estudio/biblioteca.js';
 import { normalizarPartitura } from './partitura/model.js';
+import { PanelEscribir } from './estudio/panel-escribir.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (root, sel) => root.querySelector(sel);
@@ -24,6 +25,9 @@ class Estudio {
         this.conCuenta = el.dataset.conCuenta === '1';
         this.urlToque = el.dataset.urlToque || '';
         this.urlLogin = el.dataset.urlLogin || '';
+        this.muestras = JSON.parse(el.dataset.muestras || '[]');
+        this.puedeEditar = el.dataset.puedeEditar === '1';
+        this.urls = JSON.parse(el.dataset.urls || '{}');
         this.audio = new AudioEstudio();
         this.pads = pads();
 
@@ -56,6 +60,7 @@ class Estudio {
 
         this._render();
         this._teclado();
+        this._abrirDesdeUrl();
         this._cargarSonidosPropios();
         this._refrescarCanciones();
         this._medidores();
@@ -105,17 +110,19 @@ class Estudio {
                 <span>El navegador pide un toque antes de sonar. Después tocá con el teclado, la pantalla o tu batería MIDI.</span>
             </div>
             <nav class="est-tabs" role="tablist">
-                ${[['tocar', 'bi-grid-3x2-gap', 'Tocar'], ['mezcla', 'bi-sliders', 'Mezclador'], ['midi', 'bi-usb-symbol', 'MIDI y teclado'], ['practicar', 'bi-music-note-list', 'Practicar']]
+                ${[['tocar', 'bi-grid-3x2-gap', 'Tocar'], ['escribir', 'bi-pencil-square', 'Escribir'], ['practicar', 'bi-music-note-list', 'Practicar'], ['mezcla', 'bi-sliders', 'Mezclador'], ['midi', 'bi-usb-symbol', 'MIDI y teclado']]
                     .map(([id, ico, txt]) => `<button type="button" role="tab" class="est-tab" data-tab="${id}"><i class="bi ${ico}"></i> ${txt}</button>`).join('')}
                 <span class="est-tabs__sp"></span>
                 <span class="est-lat" data-latencia></span>
             </nav>
             <section class="est-panel" data-panel="tocar">${this._htmlTocar()}</section>
+            <section class="est-panel" data-panel="escribir"><div data-escribir></div></section>
             <section class="est-panel" data-panel="mezcla">${this._htmlMezcla()}</section>
             <section class="est-panel" data-panel="midi">${this._htmlMidi()}</section>
             <section class="est-panel" data-panel="practicar">${this._htmlPracticar()}</section>
             <div class="est-toast" data-toast hidden></div>
         `;
+        this.escribir = new PanelEscribir($(this.el, '[data-escribir]'), this);
         this._mostrarTab(this.s.tab);
         this.el.addEventListener('click', (e) => this._clic(e));
         this.el.addEventListener('input', (e) => this._cambio(e));
@@ -192,8 +199,7 @@ class Estudio {
     }
 
     _pintarPads() {
-        const cont = $(this.el, '[data-kit]');
-        cont.innerHTML = TAMBORES.map((t) => `
+        const html = TAMBORES.map((t) => `
             <div class="est-tambor" style="--c:${t.color}">
                 <div class="est-tambor__cab"><strong>${esc(t.nombre)}</strong><span class="est-vu"><span data-vu="${t.id}"></span></span></div>
                 <div class="est-tambor__pads">
@@ -206,6 +212,7 @@ class Estudio {
                     }).join('')}
                 </div>
             </div>`).join('');
+        $$(this.el, '[data-kit]').forEach((c) => { c.innerHTML = html; });
     }
 
     _htmlMezcla() {
@@ -402,8 +409,9 @@ class Estudio {
     // ------------------------------------------------------------------ eventos
 
     async _clic(e) {
-        const b = e.target.closest('[data-accion], [data-tab], [data-toggle]');
+        const b = e.target.closest('[data-accion], [data-tab], [data-toggle], [data-ea]');
         if (!b || !this.el.contains(b)) return;
+        if (b.dataset.ea) { this.escribir.clic(b); return; }
         if (b.dataset.tab) { this._mostrarTab(b.dataset.tab); return; }
         if (b.dataset.toggle) {
             const c = this.s.mezcla.canales[b.dataset.canal];
@@ -445,6 +453,7 @@ class Estudio {
         if (acc === 'mapa-exportar') return this._descargar('mapa-midi-chilinga.json', new Blob([JSON.stringify(this.s.midiMapa, null, 2)], { type: 'application/json' }));
         if (acc === 'toque-fav') return this._favToque(b.dataset.slug);
         if (acc === 'toque-elegir') return this._elegirToque(b.dataset.slug);
+        if (acc === 'toque-escribir') { this._mostrarTab('escribir'); return this.escribir.abrir('toque', b.dataset.slug); }
         if (acc === 'toque-play') return this._playToque();
         if (acc === 'toque-stop') return this._stopToque();
         if (acc === 'cancion-elegir') return this._elegirCancion(b.dataset.id, true);
@@ -461,6 +470,7 @@ class Estudio {
 
     _cambio(e, final = false) {
         const t = e.target;
+        if (t.dataset.e) { this.escribir.cambio(t, final); return; }
         if (t.dataset.set) {
             const k = t.dataset.set;
             if (k === 'kit') { this.s.kit = t.value; this.s.mezcla = aplicarKit(this.s.mezcla, t.value); this._repintarMezcla(); return; }
@@ -568,12 +578,12 @@ class Estudio {
     }
 
     _alGolpe({ instId, stroke, t }) {
-        const b = $(this.el, `.est-pad[data-pad="${instId}:${stroke}"]`);
-        if (b) {
+        $$(this.el, `.est-pad[data-pad="${instId}:${stroke}"]`).forEach((b) => {
             b.classList.remove('is-hit');
             void b.offsetWidth;
             b.classList.add('is-hit');
-        }
+        });
+        this.escribir?.alGolpe({ instId, stroke, t });
         const m = this.audio.metro;
         if (m.activo && t >= m.t0) {
             // Lo que se escucha llega con la latencia de salida: el golpe «a tiempo» llega igual de tarde.
@@ -617,9 +627,12 @@ class Estudio {
                 this._mapaCambio();
                 return;
             }
-            if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.repeat) return;
+            if ((e.ctrlKey || e.metaKey) && this.s.tab === 'escribir') { this.escribir.tecla(e); return; }
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
             const tag = (e.target.tagName || '').toLowerCase();
             if (['input', 'textarea', 'select'].includes(tag) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+            if (this.s.tab === 'escribir' && this.escribir.tecla(e)) return;
             if (e.code === 'Space' && this.s.tab === 'tocar') {
                 e.preventDefault();
                 // Si había un botón con foco, el Espacio lo «clickearía» al soltar: lo soltamos antes.
@@ -818,6 +831,7 @@ class Estudio {
         const soloFav = $(this.el, '[data-toques-fav]')?.checked;
         const fav = new Set(this.s.favToques);
         const items = this.toques
+            .filter((t) => t.digital !== false)
             .filter((t) => (!q || t.nombre.toLowerCase().includes(q)) && (!soloFav || fav.has(t.slug)))
             .sort((a, b) => (fav.has(b.slug) - fav.has(a.slug)) || (a.año - b.año));
         ul.innerHTML = items.length ? items.map((t) => `
@@ -825,6 +839,7 @@ class Estudio {
                 <button type="button" class="est-estrella ${fav.has(t.slug) ? 'is-on' : ''}" data-accion="toque-fav" data-slug="${esc(t.slug)}" aria-label="Favorito">★</button>
                 <button type="button" class="est-lista__nombre" data-accion="toque-elegir" data-slug="${esc(t.slug)}">${esc(t.nombre)}</button>
                 <span class="est-muted">${t.año}° · ${t.tempo || '—'} bpm</span>
+                <button type="button" class="est-icono" data-accion="toque-escribir" data-slug="${esc(t.slug)}" title="${this.puedeEditar ? 'Abrir en Escribir para modificarlo' : 'Abrir en Escribir (podés descargar lo que cambies)'}"><i class="bi bi-pencil-square"></i></button>
             </li>`).join('') : `<li class="est-muted">${this.toques.length ? 'Nada con ese filtro.' : 'Todavía no hay toques con partitura digital para tu año.'}</li>`;
     }
 
@@ -867,6 +882,7 @@ class Estudio {
     async _playToque() {
         if (!this.toqueActual) return;
         await this._encender();
+        this.escribir?.parar();
         const yo = $(this.el, '[data-toque="yo"]').value;
         const tempo = Number($(this.el, '[data-toque="tempo"]').value) || this.toqueActual.tempoOriginal;
         const score = {
@@ -1121,6 +1137,15 @@ class Estudio {
         this._tToast = setTimeout(() => { t.hidden = true; }, 3500);
     }
 }
+
+Estudio.prototype._abrirDesdeUrl = function abrirDesdeUrl() {
+    const q = new URLSearchParams(window.location.search);
+    const toque = q.get('toque');
+    const muestra = q.get('muestra');
+    if (!toque && !muestra) return;
+    this._mostrarTab('escribir');
+    this.escribir.abrir(toque ? 'toque' : 'muestra', toque || muestra, { silencioso: false });
+};
 
 function montar() {
     document.querySelectorAll('[data-estudio]').forEach((el) => {

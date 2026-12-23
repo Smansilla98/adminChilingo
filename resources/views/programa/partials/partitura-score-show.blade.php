@@ -202,8 +202,11 @@
             </p>
         </div>
         <div class="prog-cta-row">
+            <a href="{{ route('programa.estudio', ['toque' => $programaRitmo->slug]) }}" class="btn btn-sm btn-primary" title="Tocalo, practicalo o corregilo en la grilla simple">
+                <i class="bi bi-grid-3x3-gap"></i> Abrir en el Estudio
+            </a>
             <a href="{{ route('programa.toque.editor', $programaRitmo) }}" class="btn btn-sm btn-outline-primary">
-                <i class="bi bi-pencil-square"></i> Editar
+                <i class="bi bi-pencil-square"></i> Editor completo
             </a>
         </div>
     </div>

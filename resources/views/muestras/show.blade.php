@@ -25,8 +25,9 @@
             <a href="{{ route('muestras.exportar', [$muestra, 'midi']) }}" class="btn btn-primary"><i class="bi bi-download" aria-hidden="true"></i> Bajar MIDI</a>
             <a href="{{ route('muestras.exportar', [$muestra, 'musicxml']) }}" class="btn btn-outline-secondary">MusicXML</a>
         @endif
+        <a href="{{ route('programa.estudio', ['muestra' => $muestra->slug]) }}" class="btn btn-outline-primary"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> Abrir en el Estudio</a>
         @if($puedeEditar)
-            <a href="{{ route('muestras.editor', $muestra) }}" class="btn btn-outline-primary"><i class="bi bi-pencil-square" aria-hidden="true"></i> Editar</a>
+            <a href="{{ route('muestras.editor', $muestra) }}" class="btn btn-outline-primary"><i class="bi bi-pencil-square" aria-hidden="true"></i> Editor completo</a>
         @endif
         @if(auth()->user()?->isAdmin())
             <form action="{{ route('muestras.destroy', $muestra) }}" method="POST" class="d-inline" data-confirm="¿Borrar la muestra «{{ $muestra->nombre }}»? No se puede deshacer.">

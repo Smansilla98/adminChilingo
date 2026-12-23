@@ -198,6 +198,9 @@ Route::prefix('programa')->middleware('throttle:60,1')->group(function () {
 // abierto; crear y editar usa el permiso de edición del programa.
 Route::prefix('muestras')->name('muestras.')->middleware('throttle:60,1')->group(function () {
     Route::get('/', [\App\Http\Controllers\MuestraController::class, 'index'])->name('index');
+    // Desde el estudio: ritmo nuevo como muestra y lectura de una muestra para tocar o editar.
+    Route::post('/estudio', [\App\Http\Controllers\EstudioController::class, 'crearMuestra'])->middleware(['throttle:20,1', 'edicion.programa'])->name('estudio.store');
+    Route::get('/{muestra:slug}/estudio', [\App\Http\Controllers\EstudioController::class, 'muestra'])->name('estudio');
     Route::post('/', [\App\Http\Controllers\MuestraController::class, 'store'])->middleware(['throttle:20,1', 'edicion.programa'])->name('store');
     Route::get('/{muestra:slug}', [\App\Http\Controllers\MuestraController::class, 'show'])->name('show');
     Route::get('/{muestra:slug}/exportar/{formato}', [\App\Http\Controllers\MuestraController::class, 'exportar'])
